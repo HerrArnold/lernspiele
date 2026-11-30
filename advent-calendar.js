@@ -28,13 +28,15 @@
  ['Weihnachtsfreude verschenken','Schenke jemandem etwas, das nichts kostet: ein liebes Wort, Hilfe oder gemeinsame Zeit.']
  ];
  const WEEKENDS=new Set([5,6,12,13,19,20]);
- const ANIMALS=['Löwe','Zebra','Erdmännchen','Elefant','Giraffe','Flamingo','Krokodil','Warzenschwein','Frosch','Spinne','Papagei','Orang-Utan','Madagaskar-Falter','Büffel','Nashorn','Leopard','Chamäleon','Fisch'];
+ const ANIMALS=['Okapi','Libelle','Bunter Vogel','Lemur','Nilpferd','Flamingo','Mandrill','Gorilla','Elefant','Honigdachs','Antilope','Nashorn','Leopard','Chamäleon','Seepferdchen','Fisch','Rochen','Kleine Echse'];
  const ANIMAL_DATES=[1,2,3,4,7,8,9,10,11,14,15,16,17,18,21,22,23,24];
+ // Prozent-Koordinaten auf dem hochgeladenen Originalbild 1585 x 992.
  const COORDS=[
- [14,25],[32,28],[49,23],[68,25],[83,28],[24,44],[49,44],[76,46],[13,62],
- [31,65],[48,63],[64,64],[83,65],[20,80],[39,81],[55,80],[72,82],[88,82]
+ [14,36],[27,18],[47,20],[87,41],[20,53],[74,20],[8,70],[23,71],[41,74],
+ [58,76],[69,67],[87,59],[77,74],[94,79],[15,91],[26,91],[57,94],[88,84]
  ];
- const SKY={5:[8,8],6:[31,9],12:[65,8],13:[90,10],19:[7,46],20:[93,47]};
+ // Landschaftstürchen für 5., 6., 12., 13., 19. und 20. Dezember.
+ const SKY={5:[27,33],6:[93,94],12:[55,24],13:[96,37],19:[4,92],20:[77,94]};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  // The class picture is still being located. Using only verified existing asset as fallback.
  const HERO='assets/klassenbild-weihnachten.webp';
@@ -54,7 +56,7 @@
    function refresh(){
       if(!host.isConnected)return;
       doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(WEEKENDS.has(n)?' is-weekend':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
-      const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&(p.month<12||p.month===12&&p.day<1));
+      const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&p.month<12);
       host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 07:45 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
       if(openDay&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
