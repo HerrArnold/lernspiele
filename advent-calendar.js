@@ -32,9 +32,9 @@
  const ANIMAL_DATES=Array.from({length:18},(_,i)=>i+1);
  // Prozent-Koordinaten auf dem hochgeladenen Weihnachts-Klassenbild (1585 × 992).
  const COORDS=[
- [92,77],  // 1 Chamäleon – grün rechts
+ [86,83],  // 1 Chamäleon – braun
  [40,74],  // 2 Elefant
- [86,83],  // 3 Eidechse – braun unter dem Leoparden
+ [92,77],  // 3 Eidechse – grün
  [58,76],  // 4 Honigdachs
  [69,67],  // 5 Antilope
  [27,92],  // 6 Doktorfisch
