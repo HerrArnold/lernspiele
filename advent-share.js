@@ -17,13 +17,13 @@
   const url=URL.createObjectURL(file);
   try{
    const img=new Image();img.src=url;await img.decode();
-   const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+   const scale=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight));
    const canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
    let blob;
-   for(const q of [.75,.6,.45,.3]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',q));if(blob&&blob.size<=350000)break;}
-   if(!blob||blob.size>350000)throw Error('Foto konnte nicht genügend verkleinert werden.');
+   for(const q of [.70,.55,.42,.30,.20]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',q));if(blob&&blob.size<=150000)break;}
+   if(!blob||blob.size>150000)throw Error('Foto konnte nicht genügend verkleinert werden.');
    const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
    for(let i=0;i<bytes.length;i+=30000)binary+=String.fromCharCode(...bytes.subarray(i,i+30000));
    return {mime:'image/jpeg',base64:btoa(binary)};
