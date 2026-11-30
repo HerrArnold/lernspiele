@@ -139,7 +139,7 @@
    },{once:true});return;
   }
   if(target==='page:tiere'){travelTo('baobab');originalFrame('original/index.html#tiere','Unsere Klassentiere',{areaId:'baobab',contextLabel:'Tierwelt'});return}
-  if(target==='page:advent'){travelTo('baobab');originalFrame('original/index.html#advent','Adventskalender',{areaId:'baobab'});return}
+  if(target==='page:advent'){travelTo('baobab');renderBaobab();document.querySelector('[data-baobab-new="advent"]')?.click();return}
   if(target==='page:agenda'){showModal('agenda');return}
   if(target==='page:oasis'){travelTo('oasis');return}
   notify('Für diesen Auftrag bitte die entsprechende Seite über die Karte öffnen.');
