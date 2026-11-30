@@ -1,7 +1,16 @@
 /* Optional Advent submissions. Enabled after private Cloudflare Worker and R2 setup. */
 'use strict';
 (function(root){
- const ready=()=>root.LERNSAFARI_ADVENT_SHARING_ENABLED===true;
+ let available=false,checked=false;
+ const ready=()=>available;
+ async function checkBackend(){
+   if(checked||!document.querySelector('.ls-advent-challenge #ls-advent-send'))return;
+   checked=true;
+   const base=String(root.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'');
+   if(!base.startsWith('https://'))return;
+   try{const response=await fetch(base+'/advent-status',{cache:'no-store'});if(!response.ok)return;const state=await response.json();available=state.available===true;if(available)unlockButtons();}
+   catch(_){} 
+ }
  async function shrink(file){
   if(!file)return null;
   if(file.size>8*1024*1024)throw Error('Bild zu gross (maximal 8 MB auswählen).');
@@ -49,8 +58,9 @@
  }
  document.addEventListener('click',e=>{if(!ready())return;const button=e.target.closest('.ls-advent-challenge #ls-advent-send');if(button){e.preventDefault();submit(button);}});
  document.addEventListener('DOMContentLoaded',()=>{
-   const observer=new MutationObserver(unlockButtons);
+   const observer=new MutationObserver(()=>{unlockButtons();checkBackend();});
    observer.observe(document.body,{childList:true,subtree:true});
    unlockButtons();
+   checkBackend();
  });
 })(window);
