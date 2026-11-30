@@ -10,7 +10,8 @@
   {id:'activity',icon:'👀',name:'Aktivitätsübersicht',desc:'Auf Knopfdruck sehen, welches Tier wo arbeitet'},
   {id:'agenda',icon:'📅',name:'Agenda',desc:'Wochenübersicht und Hausaufgaben, Lernkontrollen, Schulfrei bearbeiten'},
   {id:'memories',icon:'📷',name:'Erinnerungen',desc:'Fotos, Datum und Rückblicke als Polaroids beim Baobab veröffentlichen'},
-  {id:'messages',icon:'✉️',name:'Nachrichten',desc:'Briefe an alle oder einzelne Kinder senden und Lesestatus ansehen'}
+  {id:'messages',icon:'✉️',name:'Nachrichten',desc:'Briefe an alle oder einzelne Kinder senden und Lesestatus ansehen'},
+  {id:'advent',icon:'🎄',name:'Adventskalender',desc:'Private, freiwillige Adventsbeiträge der Kinder ansehen'}
  ];
  const SUBJECTS=['Mathe','Deutsch','NMG','Musik','Englisch'];
  const TARGET_AREAS=[
@@ -89,6 +90,12 @@
    const messagesHost=document.createElement('div');messagesHost.id='adminMessagesMount';sections.messages.append(messagesHost);
    messagesControl=root.LernSafariAdminMessages.mount({host:messagesHost,call,kids});
   }
+  let adventControl=null;
+  if(sections.advent&&root.LernSafariAdventAdmin){
+    const adventHost=document.createElement('div');
+    adventHost.id='adminAdventMount';sections.advent.append(adventHost);
+    adventControl=root.LernSafariAdventAdmin.mount({host:adventHost,call});
+  }
   if(lockPanel)sections.assignments.append(lockPanel);
   // Any unidentified old panel remains accessible in assignments; no controls are lost.
   for(const el of oldParts)if(el.parentElement===shell)sections.assignments.append(el);
@@ -100,6 +107,7 @@
    if(name==='assignments'&&!exitOverviewLoaded){exitOverviewLoaded=true;exitAdminControl?.refresh();}
    if(name==='matrix')learningMatrixControl?.refresh();
    if(name==='messages')messagesControl?.refresh();
+   if(name==='advent')adventControl?.refresh();
    if(name==='mathplan')mathPlanControl?.refresh();
    // Live activity is fetched only after an explicit click.
    if(name==='agenda')renderAgendaEditor();
