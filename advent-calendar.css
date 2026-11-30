@@ -46,3 +46,7 @@
 .ls-advent-door.is-special{width:clamp(62px,7vw,94px);height:clamp(62px,7vw,94px);border-radius:22px;border:4px solid #fff1b6;background:#aa302bea;box-shadow:0 0 0 4px #d8b65e,0 5px 22px #26140b99;font-size:clamp(25px,3.4vw,38px);z-index:3}
 .ls-advent-door.is-special.is-open{background:#327b52f2}
 @media(max-width:620px){.ls-advent-doors .ls-advent-door.is-special{width:77px;height:77px;font-size:30px}}
+
+/* Versteckter Flamingo-Vorschaumodus: sichtbar nur nach Adminprüfung und Code. */
+.ls-advent-preview-exit{margin:11px auto 4px;padding:9px 16px;border:2px solid #3c6a4b;border-radius:12px;background:#ecf4e6;color:#315b40;font:700 15px system-ui;cursor:pointer}
+.ls-advent-preview-exit:hover{background:#d8ecd2}
