@@ -50,3 +50,15 @@
 /* Versteckter Flamingo-Vorschaumodus: sichtbar nur nach Adminprüfung und Code. */
 .ls-advent-preview-exit{margin:11px auto 4px;padding:9px 16px;border:2px solid #3c6a4b;border-radius:12px;background:#ecf4e6;color:#315b40;font:700 15px system-ui;cursor:pointer}
 .ls-advent-preview-exit:hover{background:#d8ecd2}
+
+/* Tages-Türchen deutlich hervorheben, ohne die übrigen Zahlen zu verdecken. */
+.ls-advent-door.is-today{z-index:5;border:4px solid #fffce9;background:#ba3e20;color:#fff;box-shadow:0 0 0 4px #f3bc37,0 0 0 8px #fff3b0a8,0 0 20px 9px #eab63b9c;animation:ls-advent-today-glow 2.4s ease-in-out infinite}
+.ls-advent-door.is-today.is-special{background:#b34122}
+@keyframes ls-advent-today-glow{0%,100%{box-shadow:0 0 0 4px #f3bc37,0 0 0 8px #fff3b08a,0 0 20px 6px #eab63b85}50%{box-shadow:0 0 0 4px #ffd760,0 0 0 9px #fff3b0db,0 0 25px 12px #ffd45dc4}}
+@media(prefers-reduced-motion:reduce){.ls-advent-door.is-today{animation:none}}
+.ls-advent-actions{display:flex;justify-content:center;padding:13px 6px 4px}
+#ls-advent-photo-toggle{font:700 15px system-ui;color:#315b40;background:#fff8e8;border:2px solid #b59a6b;padding:11px 18px;border-radius:12px;cursor:pointer}
+#ls-advent-photo-toggle:hover{background:#eff4e7}
+#ls-advent-photo-toggle:focus-visible{outline:3px solid #315b40;outline-offset:3px}
+.ls-advent-photo-only .ls-advent-doors{visibility:hidden;pointer-events:none}
+.ls-advent-notice{font-size:18px;font-weight:800;color:#315b40}
