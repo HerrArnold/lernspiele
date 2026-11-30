@@ -2,29 +2,29 @@
 'use strict';
 (function(root){
  const ITEMS=[
+ ['Drei Glücksmomente','Schreibe drei Dinge auf, für die du dankbar bist. Auch kleine Dinge zählen.'],
  ['Ein Kompliment verschenken','Schreibe einem Kind aus deiner Klasse ein nettes Kompliment auf einen Zettel. Schenke ihm den Zettel.'],
  ['Ein neuer Pausenfreund','Verbringe heute einen Teil der Pause mit jemandem, mit dem du sonst selten spielst.'],
- ['Drei Glücksmomente','Schreibe drei Dinge auf, für die du dankbar bist. Auch kleine Dinge zählen.'],
  ['Ein heimlicher Helfer','Erledige heute eine kleine gute Tat im Schulzimmer, ohne dass dich jemand darum bittet.'],
  ['Ein Bild verschenken','Zeichne ein schönes Bild und verschenke es an jemanden, dem du eine Freude machen möchtest.'],
  ['Ein lieber Gruss','Rufe jemanden an oder schicke mit Hilfe einer erwachsenen Person einen lieben Gruss.'],
  ['Drei Wünsche für unsere Klasse','Schreibe drei Dinge auf, die du dir für unsere Klasse oder unsere Schule wünschst.'],
- ['Eine kleine Auszeit','Nimm dir zehn Minuten nur für dich. Lies, zeichne oder mache etwas, das dir guttut.'],
  ['Jemanden ermutigen','Achte auf jemanden, dem etwas schwerfällt. Sage etwas Nettes, das Mut macht.'],
+ ['Eine kleine Auszeit','Nimm dir zehn Minuten nur für dich. Lies, zeichne oder mache etwas, das dir guttut.'],
  ['Danke sagen','Bedanke dich bei einer Person in der Schule, die dir hilft. Sage, wofür du dankbar bist.'],
  ['Das Glück weitergeben','Überlege dir drei Dinge, die dich glücklich machen. Tausche dich mit einem anderen Kind aus.'],
  ['Die Überraschungshilfe','Übernimm zu Hause freiwillig eine kleine Aufgabe, zum Beispiel den Tisch decken.'],
  ['Ein schöner Moment','Erinnere dich an einen besonders schönen Moment dieses Jahres. Male ihn oder erzähle davon.'],
- ['Jemanden zum Lachen bringen','Erzähle jemandem einen lustigen Witz oder bringe die Person freundlich zum Lächeln.'],
- ['Gemeinsam statt allein','Lade jemanden zum Mitspielen ein. Achte darauf, dass niemand ausgeschlossen wird.'],
- ['Meine Superkraft','Schreibe etwas auf, das du besonders gut kannst. Wie könntest du damit jemandem helfen?'],
+ ['Mein Vorsatz fürs neue Jahr','Überlege dir eine Sache, die du im neuen Jahr lernen oder ausprobieren möchtest.'],
  ['Ein lieber Brief','Schreibe einer Person einen kurzen Brief. Was schätzt du an ihr?'],
+ ['Meine Superkraft','Schreibe etwas auf, das du besonders gut kannst. Wie könntest du damit jemandem helfen?'],
+ ['Gemeinsam statt allein','Lade jemanden zum Mitspielen ein. Achte darauf, dass niemand ausgeschlossen wird.'],
  ['Unser schönster Klassenmoment','Denke an eine schöne Erinnerung mit deiner Klasse. Teile sie mit jemandem.'],
  ['Ein Lichtblick für jemanden','Mache einer Person eine kleine Freude: mit deiner Zeit, deiner Hilfe oder lieben Worten.'],
  ['Weihnachtswörter sammeln','Suche fünf Wörter, die für dich zur Weihnachtszeit gehören. Schreibe oder male sie auf.'],
  ['Einmal richtig zuhören','Nimm dir Zeit für eine Person. Höre zu und stelle eine interessierte Frage.'],
  ['Mein Wunsch für die Welt','Überlege dir einen Wunsch, der die Welt schöner machen würde. Male oder schreibe ihn auf.'],
- ['Mein Vorsatz fürs neue Jahr','Überlege dir eine Sache, die du im neuen Jahr lernen oder ausprobieren möchtest.'],
+ ['Jemanden zum Lachen bringen','Erzähle jemandem einen lustigen Witz oder bringe die Person freundlich zum Lächeln.'],
  ['Weihnachtsfreude verschenken','Schenke jemandem etwas, das nichts kostet: ein liebes Wort, Hilfe oder gemeinsame Zeit.']
  ];
  // 1–18: genau ein Klassen-Tier pro Datum. 19–23: Landschaft. 24: grosses Weihnachtstürchen.
@@ -32,9 +32,9 @@
  const ANIMAL_DATES=Array.from({length:18},(_,i)=>i+1);
  // Prozent-Koordinaten auf dem hochgeladenen Weihnachts-Klassenbild (1585 × 992).
  const COORDS=[
- [94,77],  // 1 Chamäleon
+ [92,77],  // 1 Chamäleon – grün rechts
  [40,74],  // 2 Elefant
- [87,84],  // 3 Eidechse
+ [86,83],  // 3 Eidechse – braun unter dem Leoparden
  [58,76],  // 4 Honigdachs
  [69,67],  // 5 Antilope
  [27,92],  // 6 Doktorfisch
@@ -81,9 +81,15 @@
  function mount(host){
    if(!host)return;
    let openDay=0,photo=null,preview=false,secretClicks=0,secretClickStart=0;
-   host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr. Danach gibt es jeden Tag ab Mitternacht ein neues Türchen. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
+   host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Jeden Tag wartet eine kleine Überraschung auf dich. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><div class="ls-advent-actions"><button id="ls-advent-photo-toggle" type="button" aria-pressed="false">🖼️ Bild ohne Türchen anschauen</button></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
    const scene=host.querySelector('#ls-advent-landscape');scene.onerror=()=>{if(!scene.dataset.fallback){scene.dataset.fallback='1';scene.src=FALLBACK;scene.alt='Safari-Landschaft. Das Weihnachts-Klassenbild wird noch ergänzt.';}};
    const doors=host.querySelector('#ls-advent-doors'), challenge=host.querySelector('#ls-advent-challenge');
+   const pictureSwitch=host.querySelector('#ls-advent-photo-toggle');
+   pictureSwitch.onclick=()=>{
+     const hidden=host.classList.toggle('ls-advent-photo-only');
+     pictureSwitch.textContent=hidden?'🎁 Türchen wieder anzeigen':'🖼️ Bild ohne Türchen anschauen';
+     pictureSwitch.setAttribute('aria-pressed',String(hidden));
+   };
    const introTitle=host.querySelector('.ls-advent-head h2');
    // Five clicks on heading, then verified Flamingo session and preview code.
    async function requestPreview(){
@@ -114,11 +120,21 @@
      if(++secretClicks>=5){secretClicks=0;requestPreview();}
    });
    const positions={};ANIMAL_DATES.forEach((day,i)=>positions[day]={x:COORDS[i][0],y:COORDS[i][1],name:ANIMALS[i]});for(const [d,p] of Object.entries(LANDSCAPE))positions[+d]={x:p[0],y:p[1],name:'Landschaft'};positions[24]=SPECIAL_24;
+   function isTodayDoor(n,date=new Date()){
+     const p=nowSwiss(date);
+     return p.year===2026&&p.month===12&&p.day===n&&unlocked(n,date);
+   }
    function refresh(){
       if(!host.isConnected)return;
-      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=preview||unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
-      const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&p.month<12);
-      host.querySelector('#ls-advent-notice').textContent=preview?'🦩 Flamingo-Vorschau aktiv: Alle Türchen ansehen, ohne sie für Kinder freizuschalten.':waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
+      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=preview||unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+(isTodayDoor(n)?' is-today':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
+      const p=nowSwiss();
+      const currentDay=p.year===2026&&p.month===12?p.day:0;
+      const todayOpen=currentDay>=1&&currentDay<=24&&unlocked(currentDay);
+      const text=p.year<2026||(p.year===2026&&(p.month<12||(p.month===12&&p.day===1&&!unlocked(1))))
+        ?'Das Türchen Nummer 1 öffnet sich bald.'
+        :todayOpen?'Heute kannst du das Türchen '+currentDay+' öffnen.'
+        :p.year===2026&&p.month===12&&p.day>24?'Alle 24 Türchen sind jetzt geöffnet.':'Entdecke die Advents-Challenges!';
+      host.querySelector('#ls-advent-notice').textContent=preview?'🦩 Flamingo-Vorschau aktiv: Du kannst alle Türchen anschauen.':text;
       if(openDay&&!preview&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
    function show(n){
