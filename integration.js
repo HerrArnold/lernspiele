@@ -114,10 +114,10 @@ renderBaobab=function(){
      <img src="assets/baobab-stickerwelt.webp" onload="if(this.currentSrc.includes('baobab-stickerwelt.webp')||this.currentSrc.includes('baobab.jpg'))this.parentNode.classList.add('baobab-has-character-art')" onerror="if(!this.dataset.fallback){this.dataset.fallback='original';this.src='assets/baobab.jpg'}else{this.onerror=null;this.src='assets/baobab-ohne-schilder.svg'}" alt="Ein grosser Baobab-Baum in einer zusammenhängenden Savanne. Im Vordergrund ein Löwe, ein Warzenschwein und genau ein Erdmännchen. Links sitzt ein Hornvogel." draggable="false">
      <img class="baobab-extra-flamingo" src="original/assets/tiersticker/flamingo.png" alt="" aria-hidden="true" draggable="false">
      <button class="baobab-hotspot baobab-animals" type="button" data-baobab-new="animals"><span>🐾 Unsere Klassentiere</span></button>
-     <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>🔒 Noch nicht verfügbar</small></span></button>
+     <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>24 kleine Taten</small></span></button>
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
    </div>
-   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender 🔒</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button></div>
+   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button></div>
    <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;
  root.querySelectorAll('[data-baobab-new]').forEach(button=>button.addEventListener('click',()=>{
@@ -126,10 +126,13 @@ renderBaobab=function(){
    if(id==='animals'){
      originalFrame('original/index.html#tiere','Unsere Klassentiere',{areaId:'baobab',contextLabel:'Tierwelt'});
    }else if(id==='advent'){
-     const placeholder=document.createElement('section');placeholder.className='baobab-coming-soon';
-     placeholder.innerHTML='<button type="button" class="integration-back" id="backFromAdvent">← Zum Baobab-Baum</button><div class="baobab-coming-icon">🎄</div><h2>Adventskalender</h2><p>🛠️ Noch nicht verfügbar</p><small>Hier entsteht später unser Adventskalender.</small>';
-     root.replaceChildren(placeholder);
-     placeholder.querySelector('#backFromAdvent').onclick=()=>renderBaobab();
+     root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromAdvent">← Zum Baobab-Baum</button><div id="ls-advent-mount"></div></section>';
+     root.querySelector('#backFromAdvent').onclick=()=>renderBaobab();
+     if(window.LernSafariAdvent?.mount){
+       window.LernSafariAdvent.mount(root.querySelector('#ls-advent-mount'));
+     }else{
+       root.querySelector('#ls-advent-mount').textContent='Der Adventskalender konnte nicht geladen werden. Bitte die Seite aktualisieren.';
+     }
    }else if(id==='projects'){
      root.innerHTML='<div class="baobab-gallery-page"><button type="button" class="integration-back" id="returnFromProjects">← Zum Baobab-Baum</button><div id="baobabGalleryContent"></div></div>';
      root.querySelector('#returnFromProjects').onclick=()=>renderBaobab();
