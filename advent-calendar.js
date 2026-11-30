@@ -27,16 +27,38 @@
  ['Mein Vorsatz fürs neue Jahr','Überlege dir eine Sache, die du im neuen Jahr lernen oder ausprobieren möchtest.'],
  ['Weihnachtsfreude verschenken','Schenke jemandem etwas, das nichts kostet: ein liebes Wort, Hilfe oder gemeinsame Zeit.']
  ];
- const WEEKENDS=new Set([5,6,12,13,19,20]);
- const ANIMALS=['Okapi','Libelle','Bunter Vogel','Lemur','Nilpferd','Flamingo','Mandrill','Gorilla','Elefant','Honigdachs','Antilope','Nashorn','Leopard','Chamäleon','Seepferdchen','Fisch','Rochen','Kleine Echse'];
- const ANIMAL_DATES=[1,2,3,4,7,8,9,10,11,14,15,16,17,18,21,22,23,24];
- // Prozent-Koordinaten auf dem hochgeladenen Originalbild 1585 x 992.
+ // 1–18: genau ein Klassen-Tier pro Datum. 19–23: Landschaft. 24: grosses Weihnachtstürchen.
+ const ANIMALS=['Chamäleon','Elefant','Eidechse','Honigdachs','Antilope','Doktorfisch','Libelle','Leopard','Maki','Mandrill','Nektarvogel','Nilpferd','Nashorn','Okapi','Rochen','Seepferdchen','Gorilla','Flamingo'];
+ const ANIMAL_DATES=Array.from({length:18},(_,i)=>i+1);
+ // Prozent-Koordinaten auf dem hochgeladenen Weihnachts-Klassenbild (1585 × 992).
  const COORDS=[
- [14,36],[27,18],[47,20],[87,41],[20,53],[74,20],[8,70],[23,71],[41,74],
- [58,76],[69,67],[87,59],[77,74],[94,79],[15,91],[26,91],[57,94],[88,84]
+ [94,77],  // 1 Chamäleon
+ [40,74],  // 2 Elefant
+ [87,84],  // 3 Eidechse
+ [58,76],  // 4 Honigdachs
+ [69,67],  // 5 Antilope
+ [27,92],  // 6 Doktorfisch
+ [27,17],  // 7 Libelle
+ [77,75],  // 8 Leopard
+ [87,41],  // 9 Maki
+ [8,69],   // 10 Mandrill
+ [47,20],  // 11 Nektarvogel
+ [20,53],  // 12 Nilpferd
+ [87,58],  // 13 Nashorn
+ [14,36],  // 14 Okapi
+ [57,94],  // 15 Rochen
+ [15,92],  // 16 Seepferdchen
+ [23,71],  // 17 Gorilla
+ [74,20]   // 18 Flamingo
  ];
- // Landschaftstürchen für 5., 6., 12., 13., 19. und 20. Dezember.
- const SKY={5:[27,33],6:[93,94],12:[55,24],13:[96,37],19:[4,92],20:[77,94]};
+ const LANDSCAPE={
+  19:[4,92],  // Geschenk links
+  20:[93,94], // Geschenk rechts
+  21:[9,15],  // Himmel links
+  22:[92,16], // Himmel rechts
+  23:[49,89]  // Wasser
+ };
+ const SPECIAL_24={x:50,y:53,name:'Hakuna Matata'};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  // The class picture is still being located. Using only verified existing asset as fallback.
  const HERO='assets/klassenbild-weihnachten.webp';
@@ -45,19 +67,29 @@
    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
    return parts;
  }
- function unlocked(n,date=new Date()){const p=nowSwiss(date);return p.year>2026||(p.year===2026&&(p.month>12||(p.month===12&&(p.day>n||(p.day===n&&(p.hour>7||(p.hour===7&&p.minute>=45)))))));}
+ function unlocked(n,date=new Date()){
+   if(!Number.isInteger(n)||n<1||n>24)return false;
+   const p=nowSwiss(date);
+   // 1. Dezember einmalig erst ab 08:20, danach alle Tage ab 00:00 (Europe/Zurich).
+   if(p.year>2026)return true;
+   if(p.year<2026||p.month<12)return false;
+   if(p.month>12)return true;
+   if(p.day<n)return false;
+   if(n!==1||p.day>1)return true;
+   return p.hour>8||(p.hour===8&&p.minute>=20);
+ }
  function mount(host){
    if(!host)return;
    let openDay=0,updated=0,photo=null;const disposers=[];
-   host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Jeden Tag um 07:45 Uhr öffnet sich ein Türchen. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
+   host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr. Danach gibt es jeden Tag ab Mitternacht ein neues Türchen. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
    const scene=host.querySelector('#ls-advent-landscape');scene.onerror=()=>{if(!scene.dataset.fallback){scene.dataset.fallback='1';scene.src=FALLBACK;scene.alt='Safari-Landschaft. Das Weihnachts-Klassenbild wird noch ergänzt.';}};
    const doors=host.querySelector('#ls-advent-doors'), challenge=host.querySelector('#ls-advent-challenge');
-   const positions={};ANIMAL_DATES.forEach((day,i)=>positions[day]={x:COORDS[i][0],y:COORDS[i][1],name:ANIMALS[i]});for(const [d,p] of Object.entries(SKY))positions[+d]={x:p[0],y:p[1],name:'Landschaft'};
+   const positions={};ANIMAL_DATES.forEach((day,i)=>positions[day]={x:COORDS[i][0],y:COORDS[i][1],name:ANIMALS[i]});for(const [d,p] of Object.entries(LANDSCAPE))positions[+d]={x:p[0],y:p[1],name:'Landschaft'};positions[24]=SPECIAL_24;
    function refresh(){
       if(!host.isConnected)return;
-      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(WEEKENDS.has(n)?' is-weekend':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
+      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
       const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&p.month<12);
-      host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 07:45 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
+      host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
       if(openDay&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
    function show(n){
@@ -70,8 +102,8 @@
       challenge.scrollIntoView({block:'nearest',behavior:'smooth'});
    }
    doors.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)show(Number(b.dataset.day));});
-   refresh();const interval=setInterval(refresh,60000);const onVisible=()=>{if(!document.hidden)refresh()};document.addEventListener('visibilitychange',onVisible);
+   refresh();const interval=setInterval(refresh,10000);const onVisible=()=>{if(!document.hidden)refresh()};document.addEventListener('visibilitychange',onVisible);
    const observer=new MutationObserver(()=>{if(!host.isConnected){clearInterval(interval);document.removeEventListener('visibilitychange',onVisible);observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});
  }
- root.LernSafariAdvent={mount,unlocked,nowSwiss,days:ITEMS,weekendDays:[...WEEKENDS]};
+ root.LernSafariAdvent={mount,unlocked,nowSwiss,days:ITEMS,landscapeDays:[19,20,21,22,23]};
 })(window);
