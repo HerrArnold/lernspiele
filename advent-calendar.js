@@ -80,23 +80,57 @@
  }
  function mount(host){
    if(!host)return;
-   let openDay=0,updated=0,photo=null;const disposers=[];
+   let openDay=0,photo=null,preview=false,secretClicks=0,secretClickStart=0;
    host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr. Danach gibt es jeden Tag ab Mitternacht ein neues Türchen. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
    const scene=host.querySelector('#ls-advent-landscape');scene.onerror=()=>{if(!scene.dataset.fallback){scene.dataset.fallback='1';scene.src=FALLBACK;scene.alt='Safari-Landschaft. Das Weihnachts-Klassenbild wird noch ergänzt.';}};
    const doors=host.querySelector('#ls-advent-doors'), challenge=host.querySelector('#ls-advent-challenge');
+   const introTitle=host.querySelector('.ls-advent-head h2');
+   // Five clicks on heading, then verified Flamingo session and preview code.
+   async function requestPreview(){
+     let token='';try{token=sessionStorage.getItem('lernsafari-admin-token-v2')||'';}catch(_){}
+     if(!token)return;
+     const backend=String(window.LERNSAFARI_BACKEND_URL||'').replace(new RegExp('/+$'),'');
+     if(!backend.startsWith('https://'))return;
+     try{
+       const result=await fetch(backend+'/admin-session',{headers:{'X-Safari-Admin':token},cache:'no-store'});
+       if(!result.ok)return;
+     }catch(_){return;}
+     const code=window.prompt('Flamingo-Vorschau: Geheimcode eingeben');
+     if(code===null)return;
+     if(code.trim()!=='6208'){window.alert('Der Vorschau-Code stimmt nicht.');return;}
+     preview=true;refresh();
+     host.querySelector('.ls-advent-notice').textContent='🦩 Flamingo-Vorschau aktiv: Alle Türchen ansehen, ohne sie für Kinder freizuschalten.';
+     if(!host.querySelector('#ls-advent-preview-exit')){
+       const exit=document.createElement('button');exit.id='ls-advent-preview-exit';exit.type='button';
+       exit.textContent='Vorschau beenden';exit.className='ls-advent-preview-exit';
+       exit.onclick=()=>{preview=false;openDay=0;challenge.hidden=true;exit.remove();refresh();};
+       host.querySelector('.ls-advent-head').append(exit);
+     }
+   }
+   introTitle.addEventListener('click',()=>{
+     const stamp=Date.now();
+     if(stamp-secretClickStart>7000)secretClicks=0;
+     secretClickStart=stamp;
+     if(++secretClicks>=5){secretClicks=0;requestPreview();}
+   });
    const positions={};ANIMAL_DATES.forEach((day,i)=>positions[day]={x:COORDS[i][0],y:COORDS[i][1],name:ANIMALS[i]});for(const [d,p] of Object.entries(LANDSCAPE))positions[+d]={x:p[0],y:p[1],name:'Landschaft'};positions[24]=SPECIAL_24;
    function refresh(){
       if(!host.isConnected)return;
-      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
+      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=preview||unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(n>=19&&n<=23?' is-landscape':'')+(n===24?' is-special':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
       const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&p.month<12);
-      host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
-      if(openDay&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
+      host.querySelector('#ls-advent-notice').textContent=preview?'🦩 Flamingo-Vorschau aktiv: Alle Türchen ansehen, ohne sie für Kinder freizuschalten.':waiting?'Das erste Türchen öffnet sich am 1. Dezember um 08:20 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
+      if(openDay&&!preview&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
    }
    function show(n){
-      if(!unlocked(n))return;
+      if(!preview&&!unlocked(n))return;
       openDay=n;photo=null;const [title,desc]=ITEMS[n-1];
       challenge.hidden=false;
       challenge.innerHTML='<div class="ls-advent-challenge-top"><div><small>Türchen '+n+' · Dezember 2026</small><h3>'+esc(title)+'</h3></div><button type="button" id="ls-advent-close" aria-label="Türchen schliessen">✕</button></div><p class="ls-advent-task">'+esc(desc)+'</p><p class="ls-advent-voluntary">🌟 Du darfst die Challenge einfach machen. Du musst nichts schreiben oder hochladen.</p><div class="ls-advent-answer"><label for="ls-advent-text">Wenn du möchtest, kannst du etwas dazu schreiben:</label><textarea maxlength="1000" rows="4" id="ls-advent-text" placeholder="Meine Gedanken zur Challenge …"></textarea><label for="ls-advent-file">Oder ein Bild hochladen (freiwillig):</label><input id="ls-advent-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><div id="ls-advent-preview" aria-live="polite"></div><button type="button" id="ls-advent-send" disabled>Mit Herrn Arnold teilen</button><p class="ls-advent-info" role="status">Das Teilen wird erst aktiviert, wenn die geschützte Übermittlung an Herrn Arnold eingerichtet ist. Deine Eingabe wird bis dahin nicht verschickt.</p></div>';
+      if(preview&&!unlocked(n)){
+        const info=challenge.querySelector('.ls-advent-info');
+        info.textContent='Nur Vorschau: Dieses Türchen ist für Kinder noch gesperrt. Es können keine Beiträge geteilt werden.';
+        challenge.querySelector('#ls-advent-send').dataset.previewOnly='1';
+      }
       challenge.querySelector('#ls-advent-close').onclick=()=>{challenge.hidden=true;openDay=0};
       challenge.querySelector('#ls-advent-file').onchange=e=>{photo=e.target.files?.[0]||null;const preview=challenge.querySelector('#ls-advent-preview');preview.textContent=photo?'Gewähltes Bild: '+photo.name:'';if(photo&&photo.size>8*1024*1024)preview.textContent='Bitte wähle ein Bild unter 8 MB.';};
       challenge.scrollIntoView({block:'nearest',behavior:'smooth'});
