@@ -1,0 +1,75 @@
+/* LernSafari Advent 2026: statische Challenges, 07:45 Europe/Zurich; keine D1-Abfrage zum Öffnen. */
+'use strict';
+(function(root){
+ const ITEMS=[
+ ['Ein Kompliment verschenken','Schreibe einem Kind aus deiner Klasse ein nettes Kompliment auf einen Zettel. Schenke ihm den Zettel.'],
+ ['Ein neuer Pausenfreund','Verbringe heute einen Teil der Pause mit jemandem, mit dem du sonst selten spielst.'],
+ ['Drei Glücksmomente','Schreibe drei Dinge auf, für die du dankbar bist. Auch kleine Dinge zählen.'],
+ ['Ein heimlicher Helfer','Erledige heute eine kleine gute Tat im Schulzimmer, ohne dass dich jemand darum bittet.'],
+ ['Ein Bild verschenken','Zeichne ein schönes Bild und verschenke es an jemanden, dem du eine Freude machen möchtest.'],
+ ['Ein lieber Gruss','Rufe jemanden an oder schicke mit Hilfe einer erwachsenen Person einen lieben Gruss.'],
+ ['Drei Wünsche für unsere Klasse','Schreibe drei Dinge auf, die du dir für unsere Klasse oder unsere Schule wünschst.'],
+ ['Eine kleine Auszeit','Nimm dir zehn Minuten nur für dich. Lies, zeichne oder mache etwas, das dir guttut.'],
+ ['Jemanden ermutigen','Achte auf jemanden, dem etwas schwerfällt. Sage etwas Nettes, das Mut macht.'],
+ ['Danke sagen','Bedanke dich bei einer Person in der Schule, die dir hilft. Sage, wofür du dankbar bist.'],
+ ['Das Glück weitergeben','Überlege dir drei Dinge, die dich glücklich machen. Tausche dich mit einem anderen Kind aus.'],
+ ['Die Überraschungshilfe','Übernimm zu Hause freiwillig eine kleine Aufgabe, zum Beispiel den Tisch decken.'],
+ ['Ein schöner Moment','Erinnere dich an einen besonders schönen Moment dieses Jahres. Male ihn oder erzähle davon.'],
+ ['Jemanden zum Lachen bringen','Erzähle jemandem einen lustigen Witz oder bringe die Person freundlich zum Lächeln.'],
+ ['Gemeinsam statt allein','Lade jemanden zum Mitspielen ein. Achte darauf, dass niemand ausgeschlossen wird.'],
+ ['Meine Superkraft','Schreibe etwas auf, das du besonders gut kannst. Wie könntest du damit jemandem helfen?'],
+ ['Ein lieber Brief','Schreibe einer Person einen kurzen Brief. Was schätzt du an ihr?'],
+ ['Unser schönster Klassenmoment','Denke an eine schöne Erinnerung mit deiner Klasse. Teile sie mit jemandem.'],
+ ['Ein Lichtblick für jemanden','Mache einer Person eine kleine Freude: mit deiner Zeit, deiner Hilfe oder lieben Worten.'],
+ ['Weihnachtswörter sammeln','Suche fünf Wörter, die für dich zur Weihnachtszeit gehören. Schreibe oder male sie auf.'],
+ ['Einmal richtig zuhören','Nimm dir Zeit für eine Person. Höre zu und stelle eine interessierte Frage.'],
+ ['Mein Wunsch für die Welt','Überlege dir einen Wunsch, der die Welt schöner machen würde. Male oder schreibe ihn auf.'],
+ ['Mein Vorsatz fürs neue Jahr','Überlege dir eine Sache, die du im neuen Jahr lernen oder ausprobieren möchtest.'],
+ ['Weihnachtsfreude verschenken','Schenke jemandem etwas, das nichts kostet: ein liebes Wort, Hilfe oder gemeinsame Zeit.']
+ ];
+ const WEEKENDS=new Set([5,6,12,13,19,20]);
+ const ANIMALS=['Löwe','Zebra','Erdmännchen','Elefant','Giraffe','Krokodil','Flamingo','Warzenschwein','Frosch','Spinne','Papagei','Orang-Utan','Madagaskar-Falter','Büffel','Nashorn','Leopard','Chamäleon','Fisch'];
+ const ANIMAL_DATES=[1,2,3,4,7,8,9,10,11,14,15,16,17,18,21,22,23,24];
+ const COORDS=[
+ [14,25],[32,28],[49,23],[68,25],[83,28],[24,44],[49,44],[76,46],[13,62],
+ [31,65],[48,63],[64,64],[83,65],[20,80],[39,81],[55,80],[72,82],[88,82]
+ ];
+ const SKY={5:[8,8],6:[31,9],12:[65,8],13:[90,10],19:[7,46],20:[93,47]};
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+ // The class picture is still being located. Using only verified existing asset as fallback.
+ const HERO='assets/klassenbild-weihnachten.webp';
+ const FALLBACK='assets/baobab.jpg';
+ function nowSwiss(date=new Date()){
+   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+   return parts;
+ }
+ function unlocked(n,date=new Date()){const p=nowSwiss(date);return p.year>2026||(p.year===2026&&(p.month>12||(p.month===12&&(p.day>n||(p.day===n&&(p.hour>7||(p.hour===7&&p.minute>=45)))))));}
+ function mount(host){
+   if(!host)return;
+   let openDay=0,updated=0,photo=null;const disposers=[];
+   host.innerHTML='<section class="ls-advent"><header class="ls-advent-head"><h2>🎄 24 kleine Taten, die Freude machen</h2><p>Jeden Tag um 07:45 Uhr öffnet sich ein Türchen. Du musst nichts abgeben: Eine gute Tat ist schon genug.</p></header><div class="ls-advent-board"><img id="ls-advent-landscape" alt="Weihnachtliche Safari mit den Klassentieren" src="'+HERO+'" draggable="false"><div class="ls-advent-doors" id="ls-advent-doors"></div></div><p class="ls-advent-notice" id="ls-advent-notice">Die Türchen öffnen sich nach dem Adventsdatum.</p><section id="ls-advent-challenge" class="ls-advent-challenge" hidden></section></section>';
+   const scene=host.querySelector('#ls-advent-landscape');scene.onerror=()=>{if(!scene.dataset.fallback){scene.dataset.fallback='1';scene.src=FALLBACK;scene.alt='Safari-Landschaft. Das Weihnachts-Klassenbild wird noch ergänzt.';}};
+   const doors=host.querySelector('#ls-advent-doors'), challenge=host.querySelector('#ls-advent-challenge');
+   const positions={};ANIMAL_DATES.forEach((day,i)=>positions[day]={x:COORDS[i][0],y:COORDS[i][1],name:ANIMALS[i]});for(const [d,p] of Object.entries(SKY))positions[+d]={x:p[0],y:p[1],name:'Landschaft'};
+   function refresh(){
+      if(!host.isConnected)return;
+      doors.innerHTML=Array.from({length:24},(_,i)=>{const n=i+1,p=positions[n],ok=unlocked(n);return '<button type="button" class="ls-advent-door '+(ok?'is-open':'is-locked')+(WEEKENDS.has(n)?' is-weekend':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-day="'+n+'" aria-label="Türchen '+n+(ok?' öffnen':' ist noch verschlossen')+'" title="'+n+'. Dezember – '+esc(p.name)+'" '+(ok?'':'disabled')+'><span>'+n+'</span>'+(ok?'':'<span class="ls-advent-lock" aria-hidden="true">🔒</span>')+'</button>'}).join('');
+      const p=nowSwiss();const waiting=p.year<2026||(p.year===2026&&(p.month<12||p.month===12&&p.day<1));
+      host.querySelector('#ls-advent-notice').textContent=waiting?'Das erste Türchen öffnet sich am 1. Dezember um 07:45 Uhr.':'Vergangene Türchen bleiben geöffnet. Die Aufgaben sind freiwillig.';
+      if(openDay&&!unlocked(openDay)){challenge.hidden=true;openDay=0;}
+   }
+   function show(n){
+      if(!unlocked(n))return;
+      openDay=n;photo=null;const [title,desc]=ITEMS[n-1];
+      challenge.hidden=false;
+      challenge.innerHTML='<div class="ls-advent-challenge-top"><div><small>Türchen '+n+' · Dezember 2026</small><h3>'+esc(title)+'</h3></div><button type="button" id="ls-advent-close" aria-label="Türchen schliessen">✕</button></div><p class="ls-advent-task">'+esc(desc)+'</p><p class="ls-advent-voluntary">🌟 Du darfst die Challenge einfach machen. Du musst nichts schreiben oder hochladen.</p><div class="ls-advent-answer"><label for="ls-advent-text">Wenn du möchtest, kannst du etwas dazu schreiben:</label><textarea maxlength="1000" rows="4" id="ls-advent-text" placeholder="Meine Gedanken zur Challenge …"></textarea><label for="ls-advent-file">Oder ein Bild hochladen (freiwillig):</label><input id="ls-advent-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><div id="ls-advent-preview" aria-live="polite"></div><button type="button" id="ls-advent-send" disabled>Mit Herrn Arnold teilen</button><p class="ls-advent-info" role="status">Das Teilen wird erst aktiviert, wenn die geschützte Übermittlung an Herrn Arnold eingerichtet ist. Deine Eingabe wird bis dahin nicht verschickt.</p></div>';
+      challenge.querySelector('#ls-advent-close').onclick=()=>{challenge.hidden=true;openDay=0};
+      challenge.querySelector('#ls-advent-file').onchange=e=>{photo=e.target.files?.[0]||null;const preview=challenge.querySelector('#ls-advent-preview');preview.textContent=photo?'Gewähltes Bild: '+photo.name:'';if(photo&&photo.size>8*1024*1024)preview.textContent='Bitte wähle ein Bild unter 8 MB.';};
+      challenge.scrollIntoView({block:'nearest',behavior:'smooth'});
+   }
+   doors.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)show(Number(b.dataset.day));});
+   refresh();const interval=setInterval(refresh,60000);const onVisible=()=>{if(!document.hidden)refresh()};document.addEventListener('visibilitychange',onVisible);
+   const observer=new MutationObserver(()=>{if(!host.isConnected){clearInterval(interval);document.removeEventListener('visibilitychange',onVisible);observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});
+ }
+ root.LernSafariAdvent={mount,unlocked,nowSwiss,days:ITEMS,weekendDays:[...WEEKENDS]};
+})(window);
