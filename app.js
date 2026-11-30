@@ -713,10 +713,8 @@ function renderBaobab(){
     } else if(baobabSection==='motto'){
       area.innerHTML=`<div class="baobab-info"><h3>Hakuna Matata – gemeinsam wachsen</h3><p>Im Baobab-Baum geht es um unsere Klasse und darum, wie wir freundlich miteinander lernen.</p><div class="baobab-values"><span>🪨 Schritt für Schritt</span><span>🦁 Mein Bestes genügt</span><span>🌿 Fehler sind erlaubt</span><span>🌟 Meine Stärken entdecken</span><span>🧘 Ruhe bewahren</span></div></div>`;
     } else if(baobabSection==='advent'){
-      const current=new Date();const month=Number(dt(current,{month:'numeric'}));const day=Number(dt(current,{day:'numeric'}));const year=Number(dt(current,{year:'numeric'}));
-      const isDecember=month===12;
-      area.innerHTML=`<p>24 Türchen warten auf die Adventszeit! 🎁</p><div class="baobab-advent-grid">${Array.from({length:24},(_,i)=>{let n=i+1;let canOpen=isDecember && day>=n;return `<button data-advent="${n}" ${canOpen?'':'disabled'} aria-label="Türchen ${n}${canOpen?' öffnen':' ist noch geschlossen'}" class="${canOpen?'unlocked':'locked'}">${n}${canOpen?'':' 🔒'}</button>`}).join('')}</div><div class="baobab-fact" id="adventMessage">${isDecember?'Du kannst alle Türchen bis heute öffnen.':'Die Türchen öffnen sich vom 1. bis 24. Dezember.'}</div><p class="muted">Die Inhalte sind vorläufig freundliche Demo-Botschaften. Später kann die Lehrperson echte Überraschungen hinzufügen.</p>`;
-      $$('[data-advent]',area).forEach(btn=>btn.onclick=()=>{const n=Number(btn.dataset.advent);if(month!==12||day<n)return;$('#adventMessage').textContent=['Du kannst mehr, als du denkst! 🌟','Gemeinsam geht vieles leichter. 💚','Eine gute Frage ist ein erster Schritt. 🔎','Heute darfst du stolz auf dich sein. 🦁'][((n-1)%4)]});
+      area.innerHTML='<div id="ls-advent-mount"></div>';
+      window.LernSafariAdvent?.mount(area.querySelector('#ls-advent-mount'));
     } else if(baobabSection==='extras'){
       area.innerHTML=`<div class="baobab-info"><h3>Auch Spass gehört zur Safari!</h3><p>Schach, Sudoku, Malen und weitere freie Spiele werden in der Oase zu finden sein.</p><button class="primary" id="goOasisFromBaobab">Zur Oase</button></div>`;
       $('#goOasisFromBaobab').onclick=()=>travelTo('oasis');
