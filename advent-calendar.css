@@ -30,3 +30,12 @@
 #ls-advent-send:disabled{opacity:.52;cursor:not-allowed}
 .ls-advent-info{color:#775a38;font-size:13px}
 @media(max-width:620px){.ls-advent-board{width:max(100%,700px);aspect-ratio:16/10}.ls-advent{overflow-x:auto}.ls-advent-doors .ls-advent-door{width:39px;height:39px;font-size:17px}.ls-advent-challenge{margin:0 4px}}
+
+/* Geschützte Flamingo-Verwaltung */
+.ls-advent-admin{display:grid;gap:14px;padding:12px}
+.ls-advent-admin-item{border:1px solid #d2c5a7;border-radius:14px;background:#fffbf3;padding:14px;margin:10px 0}
+.ls-advent-admin-item header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ls-advent-admin-item small{color:#746954}
+.ls-advent-admin-item p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.ls-advent-admin-image{max-width:min(100%,620px);max-height:470px;object-fit:contain;display:block;border:1px solid #c7bd9f;border-radius:12px;margin:12px 0}
+.ls-advent-admin-item button{margin-right:8px;margin-top:9px}
