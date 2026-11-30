@@ -28,7 +28,7 @@
  ['Weihnachtsfreude verschenken','Schenke jemandem etwas, das nichts kostet: ein liebes Wort, Hilfe oder gemeinsame Zeit.']
  ];
  const WEEKENDS=new Set([5,6,12,13,19,20]);
- const ANIMALS=['Löwe','Zebra','Erdmännchen','Elefant','Giraffe','Krokodil','Flamingo','Warzenschwein','Frosch','Spinne','Papagei','Orang-Utan','Madagaskar-Falter','Büffel','Nashorn','Leopard','Chamäleon','Fisch'];
+ const ANIMALS=['Löwe','Zebra','Erdmännchen','Elefant','Giraffe','Flamingo','Krokodil','Warzenschwein','Frosch','Spinne','Papagei','Orang-Utan','Madagaskar-Falter','Büffel','Nashorn','Leopard','Chamäleon','Fisch'];
  const ANIMAL_DATES=[1,2,3,4,7,8,9,10,11,14,15,16,17,18,21,22,23,24];
  const COORDS=[
  [14,25],[32,28],[49,23],[68,25],[83,28],[24,44],[49,44],[76,46],[13,62],
