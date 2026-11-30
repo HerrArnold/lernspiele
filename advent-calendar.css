@@ -39,3 +39,10 @@
 .ls-advent-admin-item p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .ls-advent-admin-image{max-width:min(100%,620px);max-height:470px;object-fit:contain;display:block;border:1px solid #c7bd9f;border-radius:12px;margin:12px 0}
 .ls-advent-admin-item button{margin-right:8px;margin-top:9px}
+
+/* Türchen 19–23 auf Landschaftselementen; Türchen 24 festlich gross über Hakuna Matata. */
+.ls-advent-door.is-landscape{border-radius:50%;background:#4569a7e8;border-color:#e0f2ff}
+.ls-advent-door.is-landscape.is-open{background:#397f74ed}
+.ls-advent-door.is-special{width:clamp(62px,7vw,94px);height:clamp(62px,7vw,94px);border-radius:22px;border:4px solid #fff1b6;background:#aa302bea;box-shadow:0 0 0 4px #d8b65e,0 5px 22px #26140b99;font-size:clamp(25px,3.4vw,38px);z-index:3}
+.ls-advent-door.is-special.is-open{background:#327b52f2}
+@media(max-width:620px){.ls-advent-doors .ls-advent-door.is-special{width:77px;height:77px;font-size:30px}}
