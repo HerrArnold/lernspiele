@@ -80,6 +80,7 @@
       {name:'Unit 2 "My body"',icon:'<img class="safari-uk-flag" src="assets/uk-flag.svg" alt="" aria-hidden="true">',games:[
         ['Singular - Plural','englisch-singular-plural.html'],
         ['Körperteile benennen','englisch-koerperteile-benennen.html'],
+        ['Chants: Two little eyes & Wiggle','englisch-chants-my-body.html'],
         ['Vocabulary: Wörter zuordnen','english:match'],
         ['Vocabulary: Karteikarten','english:cards']
       ]}
