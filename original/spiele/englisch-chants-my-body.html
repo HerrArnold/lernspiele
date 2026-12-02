@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chants – My body · LernSafari</title>
+<link rel="stylesheet" href="../assets/game-theme.css">
+<style>
+:root{font-family:"Trebuchet MS",Arial,sans-serif;color:#293f34;background:#faf8f2}
+*{box-sizing:border-box}body{margin:0;padding:16px}main{max-width:1050px;margin:auto}
+h1{font-size:clamp(26px,4vw,38px);color:#356c50;margin:9px 0}p{line-height:1.55}
+.subtitle{color:#686b60;margin:4px 0 20px}.card{background:#fff;border:2px solid #d9e2d0;border-radius:20px;padding:clamp(15px,3vw,26px);box-shadow:0 6px 20px #19371c0d}
+.choices,.modes{display:flex;flex-wrap:wrap;gap:11px;margin:12px 0 20px}
+button{font:inherit;cursor:pointer;border:2px solid #bdc9b9;border-radius:13px;background:#f4f6f0;color:#33513b;padding:13px 19px;font-weight:800}
+button[aria-pressed="true"]{border-color:#377957;background:#2f7b55;color:#fff;box-shadow:0 3px 9px #30674635}
+button:focus-visible{outline:4px solid #e7b04d;outline-offset:3px}
+.now{display:flex;align-items:center;gap:11px;margin:15px 0}
+.now .badge{font-size:31px}.now h2{margin:0;font-size:clamp(23px,3.3vw,31px)}
+audio{display:block;width:100%;margin:15px 0 9px}
+.audio-note{font-size:14px;color:#686456;min-height:22px}
+.modes-label{margin:20px 0 6px;font-weight:850}
+.lyrics{border-radius:17px;padding:24px 18px;margin:12px 0 0;min-height:240px;text-align:center;display:grid;align-content:center;gap:18px;transition:background .15s}
+.lyrics.eyes{background:linear-gradient(145deg,#fff2ed,#fff9f5);border:2px solid #f2b4a8}
+.lyrics.wiggle{background:linear-gradient(145deg,#f1f9eb,#fcfef7);border:2px solid #bfdba8}
+.line{font-size:clamp(20px,3vw,29px);line-height:1.5;font-weight:700;color:#343f38;min-height:1.5em;margin:0}
+.lyrics.eyes .line:first-child{color:#9c554d}.lyrics.wiggle .line:first-child{color:#417a42}
+.lyrics.is-blank{background:#f8faf6;border:2px dashed #bbcfb6}
+.blank-signal{font-size:clamp(18px,2.5vw,24px);color:#55725a;font-weight:700}
+.helper{font-size:14px;color:#687067;text-align:center;margin:18px 0 4px}
+@media(max-width:630px){body{padding:9px}.card{padding:12px}.choices button,.modes button{flex:1;min-width:130px}.line{font-size:clamp(19px,5vw,24px)}.lyrics{gap:14px;min-height:220px;padding:18px 10px}}
+</style>
+</head><body><main>
+<h1>🎵 Chants – My body</h1>
+<p class="subtitle">Höre zu und sprich mit! Wenn du mutiger wirst, kannst du immer mehr Wörter verstecken.</p>
+<section class="card">
+<div class="choices" role="group" aria-label="Chant auswählen">
+<button type="button" id="choose-eyes" aria-pressed="true">👀 Two little eyes</button>
+<button type="button" id="choose-wiggle" aria-pressed="false">🤸 Wiggle</button>
+</div>
+<div class="now"><span class="badge" aria-hidden="true" id="song-emoji">👀</span><h2 id="song-title">Two little eyes</h2></div>
+<audio id="chant-audio" controls preload="metadata">
+<source src="../assets/two-little-eyes.mp3" type="audio/mpeg">
+Dein Browser kann diese Audiodatei nicht abspielen.
+</audio>
+<p class="audio-note" id="audio-note" role="status">Drücke auf ▶, um den Chant zu hören.</p>
+<p class="modes-label">Wie möchtest du üben?</p>
+<div class="modes" role="group" aria-label="Text anzeigen">
+<button type="button" data-mode="full" aria-pressed="true">📖 Ganzer Text</button>
+<button type="button" data-mode="first" aria-pressed="false">🔎 Nur erstes Wort</button>
+<button type="button" data-mode="none" aria-pressed="false">🙈 Ohne Text</button>
+</div>
+<div class="lyrics eyes" id="lyrics" role="region" aria-live="polite" aria-label="Text des Chants"></div>
+<p class="helper">Tipp: Übe zuerst mit dem ganzen Text. Probiere dann nur das erste Wort oder ganz ohne Text!</p>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const songs={
+ eyes:{title:'Two little eyes',emoji:'👀',audio:'../assets/two-little-eyes.mp3',lines:[
+ 'Two little eyes that open and close.',
+ 'Two little ears and one little nose.',
+ 'Two little cheeks and one little chin.',
+ 'Two little lips with the teeth closed in.'
+ ]},
+ wiggle:{title:'Wiggle',emoji:'🤸',audio:'../assets/wiggle.mp3',lines:[
+ 'Wiggle your ears, wiggle your nose,',
+ 'Raise your eyebrow as far as it goes.',
+ 'Open your mouth now, really wide,',
+ 'Roll your eyes from side to side.'
+ ]}
+};
+const $=id=>document.getElementById(id),audio=$('chant-audio'),lyrics=$('lyrics'),notice=$('audio-note');
+let song='eyes',mode='full';
+function show(){
+ const current=songs[song];
+ $('song-title').textContent=current.title;
+ $('song-emoji').textContent=current.emoji;
+ for(const key of Object.keys(songs))$('choose-'+key).setAttribute('aria-pressed',String(song===key));
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
+ lyrics.className='lyrics '+song+(mode==='none'?' is-blank':'');
+ lyrics.replaceChildren();
+ if(mode==='none'){
+   const p=document.createElement('p');p.className='blank-signal';p.textContent='🎶 Du schaffst das auch ohne Text!';lyrics.append(p);return;
+ }
+ for(const line of current.lines){
+   const p=document.createElement('p');p.className='line';p.textContent=mode==='first'?line.split(/\s+/)[0]:line;lyrics.append(p);
+ }
+}
+function choose(next){
+ if(song===next)return;
+ audio.pause();song=next;audio.src=songs[next].audio;audio.load();
+ notice.textContent='Drücke auf ▶, um '+songs[next].title+' zu hören.';show();
+}
+$('choose-eyes').onclick=()=>choose('eyes');
+$('choose-wiggle').onclick=()=>choose('wiggle');
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;show();};
+audio.addEventListener('error',()=>{notice.textContent='Die Audio-Datei ist noch nicht auf der Webseite verfügbar. Der Text kann bereits geübt werden.';});
+show();
+})();
+</script>
+<script src="../assets/new-safari-bridge.js"></script>
+</body></html>
