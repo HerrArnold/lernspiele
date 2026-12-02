@@ -53,6 +53,9 @@
       ]}
     ],
     NMG:[
+      {name:'Wochenmarkt, Supermarkt und Pausenkiosk',icon:'🛒',games:[
+        ['Geldfluss beim Grittibänz-Verkauf','grittibaenz-geldfluss.html']
+      ]},
       {name:'Rabenvögel',icon:'🐦‍⬛',archived:true,games:[
         ['Rabenvögel erkennen','verschiedene-rabenvoegel.html'],
         ['Lebensraum der Vögel','lebensraum-voegel.html'],
