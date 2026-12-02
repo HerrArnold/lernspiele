@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geldfluss beim Grittibänz-Verkauf · LernSafari</title>
+<link rel="stylesheet" href="../assets/game-theme.css"><script defer src="../assets/analytics-config.js"></script>
+<style>
+:root{font-family:system-ui,"Trebuchet MS",sans-serif;color:#27452d;background:#f7f5ed}*{box-sizing:border-box}
+body{margin:0;padding:12px}main{max-width:1200px;margin:auto}h1{font-size:clamp(24px,3vw,35px);margin:6px 0;color:#24503b}
+.intro{line-height:1.45;margin:8px 0 14px}.panel{background:white;border:2px solid #c9d9c3;border-radius:18px;padding:14px;margin:12px 0}
+button{font:inherit;cursor:pointer}.buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.action{border:0;border-radius:12px;background:#2f704b;color:white;padding:11px 17px;font-weight:800}.secondary{background:#e5efdc;color:#275135;border:2px solid #a5c69f}.action:disabled{opacity:.5;cursor:default}
+.guide{background:#f0f4e8;border-radius:12px;padding:12px 14px;line-height:1.5}.legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:850}.red{color:#bc3540}.green{color:#217944}
+.chalk{background:#103e30;border:7px solid #bb935c;border-radius:18px;box-shadow:inset 0 0 25px #06251ba3;padding:10px;overflow-x:auto}
+.board{position:relative;width:1000px;height:750px;max-width:none;background:radial-gradient(circle at center,#18503b,#0b3429);color:#fffefa}
+.board h2{position:absolute;top:2px;left:0;width:100%;text-align:center;color:#fbe69e;font-size:29px;margin:0;font-weight:800}
+.person{position:absolute;min-width:130px;max-width:195px;text-align:center;background:#fffdf5;color:#263d31;border:4px solid #e3d2a8;border-radius:13px;padding:7px 8px;box-shadow:0 4px 10px #001c147e;z-index:1}
+.person .portrait{font-size:41px;line-height:1.2}.person strong{display:block;font-size:17px}
+.person small{display:block;font-size:12px;color:#506c55}
+#family{left:12px;top:113px;width:165px}#school{left:771px;top:113px;width:208px}#classes{left:378px;top:307px;width:240px;max-width:none}#spar{left:14px;top:574px;width:180px}#milo{left:795px;top:398px;width:175px}#birds{left:760px;top:614px;width:218px;max-width:none}
+.routes{position:absolute;inset:0;pointer-events:none}.route{stroke:#c7d6c1;stroke-width:3;stroke-dasharray:9 9;fill:none;opacity:.75}
+.zone{position:absolute;min-width:104px;padding:6px 6px;text-align:center;border:2px dashed #e3e3d1;background:#194e3bf5;border-radius:12px;z-index:2;min-height:60px;display:grid;place-content:center;gap:3px;touch-action:manipulation;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.zone b{display:block;font-size:23px;line-height:1.1}.zone.assigned.red-set{background:#922d36;border-color:#ffc3c7}.zone.assigned.green-set{background:#246e45;border-color:#c4ffce}
+.zone.correct{outline:4px solid #e6d45d}.zone.wrong{outline:4px solid #f7a69e}
+.zone .routehint{font-size:10px;line-height:1.15}
+#zone-families-pay{left:38px;top:347px}#zone-ingredients{left:183px;top:327px}
+#zone-dough{left:256px;top:167px}#zone-school{left:653px;top:169px}
+#zone-decor-pay{left:242px;top:492px}#zone-decor-goods{left:370px;top:544px}
+#zone-bread{left:650px;top:364px}#zone-milo-pay{left:649px;top:445px}
+#zone-ice-goods{left:247px;top:646px}#zone-ice-pay{left:382px;top:659px}#zone-trip-pay{left:624px;top:617px}
+.chalk-footer{position:absolute;bottom:8px;left:0;width:100%;text-align:center;color:#fce18b;font-size:22px;font-weight:750}
+.bank{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px;background:#f6f8ef;border-radius:13px;border:1px solid #d4dbc9;min-height:72px}
+.token{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:85px;min-height:51px;border:2px solid #bdc9ad;padding:9px 11px;border-radius:13px;background:white;color:#24402d;font-size:17px;font-weight:850;box-shadow:0 2px 3px #273e2918}
+.token.red-token{border-color:#bd5151;color:#b8303c}.token.green-token{border-color:#4a9466;color:#277343}
+.token[aria-pressed=true]{outline:4px solid #ecbb43;background:#fff4d4}.token:disabled{opacity:.35}
+.cards .token{font-size:14px;max-width:190px}
+.status{font-weight:800;color:#2c5c3a;margin:11px 0;min-height:27px}.stage-title{margin:7px 0;color:#2b6342}
+[hidden]{display:none!important}.reading{line-height:1.6;font-size:16px}.reading p{margin:.5em 0}
+@media(max-width:650px){body{padding:7px}.panel{padding:10px}.chalk{padding:4px}h1{font-size:25px}}
+</style></head>
+<body><main>
+<h1>Geldfluss beim Grittibänz-Verkauf</h1>
+<p class="intro">Wer bezahlt wen? Wer bekommt welche Waren oder Dienstleistungen? <strong>Ziehe die Pfeile und Kärtchen an die richtige Stelle.</strong> Du musst nichts schreiben.</p>
+<details class="panel"><summary><strong>📖 Geschichte zum Nachlesen</strong></summary>
+<div class="reading"><p>Die 3. Klassen möchten in der Pause Grittibänze verkaufen. Familien bringen selbst gemachten Teig mit. Dafür haben sie Mehl, Milch, Butter, Zucker und Hefe im SPAR gekauft und bezahlt.</p>
+<p>Die Lehrperson kauft für die Klassen Rosinen, Zuckerstreusel und Säckli. Die Kinder formen und verzieren die Grittibänze. Die Schule stellt Backöfen, Strom und Tische zur Verfügung.</p>
+<p>In der Pause verkaufen die Kinder ihre Grittibänze. Milo aus dem Kindergarten bezahlt für einen Grittibänz 3 Franken. Die Klassen sammeln das Geld.</p>
+<p>Mit den Einnahmen können die Klassen einen Ausflug bezahlen, zum Beispiel in die Vogelwarte Sempach. Oder sie kaufen im SPAR eine Glace für alle. So wandert Geld immer weiter!</p></div></details>
+<section class="panel">
+<div class="legend"><span class="red">➜ $ = Geld</span><span class="green">➜ Grün = Ware / Dienstleistung</span></div>
+<div class="guide"><strong>Schritt <span id="step">1</span> von 2:</strong> <span id="guide">Ziehe die roten und grünen Pfeile in die passenden freien Felder. Du kannst auch erst einen Pfeil antippen und dann ein Feld antippen.</span></div>
+<h2 class="stage-title" id="bank-title">Pfeile auswählen</h2>
+<div class="bank" id="bank" aria-label="Pfeile und Kärtchen"></div>
+<div class="chalk" aria-label="Schaubild zum Geldfluss"><div class="board" id="board">
+<h2>Wie wandert Geld? – Unser Grittibänz-Verkauf</h2>
+<svg class="routes" viewBox="0 0 1000 750" aria-hidden="true">
+<path class="route" d="M95 265 Q55 395 95 568 M168 605 Q220 405 150 265"/>
+<path class="route" d="M175 207 Q287 176 381 360 M815 240 Q697 188 608 360"/>
+<path class="route" d="M382 474 Q244 490 181 600 M180 622 Q300 580 383 460"/>
+<path class="route" d="M618 400 Q722 382 801 458 M804 505 Q702 482 618 454"/>
+<path class="route" d="M388 511 Q352 689 183 662 M187 683 Q310 713 388 492"/>
+<path class="route" d="M610 493 Q673 644 762 669"/>
+</svg>
+<div id="family" class="person"><div class="portrait">👨‍👩‍👧</div><strong>Familien</strong><small>Teig vorbereiten</small></div>
+<div id="school" class="person"><div class="portrait">🏫</div><strong>Schule Oberkirch</strong></div>
+<div id="classes" class="person"><div class="portrait">👩‍🏫 👧👦</div><strong>3. Klassen</strong><small>mit Lehrperson</small></div>
+<div id="spar" class="person"><div class="portrait">🏪</div><strong>SPAR</strong></div>
+<div id="milo" class="person"><div class="portrait">👦</div><strong>Milo</strong><small>Kindergarten</small></div>
+<div id="birds" class="person"><div class="portrait">🐦</div><strong>Vogelwarte Sempach</strong></div>
+<div id="zones"></div><div class="chalk-footer">So wandert das Geld immer weiter!</div>
+</div></div>
+<p id="feedback" class="status" role="status" aria-live="polite"></p>
+<div class="buttons"><button id="check" class="action" disabled>Prüfen</button><button id="next" class="action" hidden>Weiter zu den Kärtchen →</button><button id="restart" class="action secondary">Neu starten ↻</button><button id="solve" class="action secondary" type="button">Lösung anzeigen</button></div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const flows=[
+{id:'families-pay',type:'red',route:'Familien → SPAR',hint:'Geld für Zutaten'},
+{id:'ingredients',type:'green',route:'SPAR → Familien',label:'Mehl, Milch, Butter, Zucker, Hefe'},
+{id:'dough',type:'green',route:'Familien → 3. Klassen',label:'Teig'},
+{id:'school',type:'green',route:'Schule → 3. Klassen',label:'Backöfen, Strom, Tische'},
+{id:'decor-pay',type:'red',route:'3. Klassen → SPAR (Dekoration)',hint:'Geld für Dekoration'},
+{id:'decor-goods',type:'green',route:'SPAR → 3. Klassen (Verzierung)',label:'Rosinen, Zuckerstreusel, Säckli'},
+{id:'bread',type:'green',route:'3. Klassen → Milo',label:'Grittibänz'},
+{id:'milo-pay',type:'red',route:'Milo → 3. Klassen',hint:'$ (3 Fr.)'},
+{id:'ice-goods',type:'green',route:'SPAR → 3. Klassen (Glace)',label:'Glace'},
+{id:'ice-pay',type:'red',route:'3. Klassen → SPAR (Glace)',hint:'Geld für Glace'},
+{id:'trip-pay',type:'red',route:'3. Klassen → Vogelwarte',hint:'Geld für Ausflug'}
+];
+const $=id=>document.getElementById(id);
+let stage=1,chosen=null,assignments={},labels={},attempted=false,done=false,firstScore=0,logged=false;
+function count(type){return Object.values(assignments).filter(t=>t===type).length}
+function reset(){stage=1;chosen=null;assignments={};labels={};attempted=false;done=false;firstScore=0;logged=false;$('next').hidden=true;$('solve').hidden=false;draw()}
+function makeToken(type,text,index,available=true){const b=document.createElement('button');b.type='button';b.className='token '+(type==='red'?'red-token':type==='green'?'green-token':'');b.textContent=text;b.draggable=available;b.disabled=!available;b.setAttribute('aria-pressed',String(chosen===type||(stage===2&&chosen===index)));b.addEventListener('click',()=>{chosen=stage===1?type:index;drawBank();});b.addEventListener('dragstart',e=>{chosen=stage===1?type:index;e.dataTransfer.setData('text/plain',String(chosen));e.dataTransfer.effectAllowed='copy';});return b}
+function drawBank(){const bank=$('bank');bank.replaceChildren();if(stage===1){const reds=5-count('red'),greens=6-count('green');for(let i=0;i<5;i++)bank.append(makeToken('red','🔴 ➜',i,i<reds));for(let i=0;i<6;i++)bank.append(makeToken('green','🟢 ➜',i,i<greens));}else{const used=new Set(Object.values(labels));flows.filter(x=>x.type==='green').forEach((f,i)=>bank.append(makeToken('label',f.label,i,!used.has(f.id))));}}
+function updateFeedback(msg){$('feedback').textContent=msg}
+function drawZones(){const parent=$('zones');parent.replaceChildren();flows.forEach(f=>{const z=document.createElement('button');z.type='button';z.id='zone-'+f.id;z.className='zone';z.dataset.id=f.id;const assigned=assignments[f.id];if(assigned)z.classList.add('assigned',assigned+'-set');const label=flows.find(x=>x.id===labels[f.id]);if(stage===1){z.innerHTML='<b>'+(!assigned?'?':assigned==='red'?'🔴 ➜':'🟢 ➜')+'</b><span class="routehint"></span>';z.querySelector('span').textContent=f.route;}else if(f.type==='green'){z.innerHTML='<b>🟢 ➜</b><span class="routehint"></span><small></small>';z.querySelector('span').textContent=f.route;z.querySelector('small').textContent=label?.label||'Kärtchen hierher';}else{z.innerHTML='<b>🔴 ➜</b><span class="routehint"></span>';z.querySelector('span').textContent=f.route;}
+z.addEventListener('click',()=>place(f.id));z.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});z.addEventListener('drop',e=>{e.preventDefault();if(chosen===null){const val=e.dataTransfer.getData('text/plain');chosen=stage===1?val:Number(val)}place(f.id)});parent.append(z)})}
+function place(id){if(done)return;const f=flows.find(x=>x.id===id);if(stage===1){if(chosen===null){if(assignments[id]){delete assignments[id];draw()}return;}const wanted=String(chosen);if(!['red','green'].includes(wanted))return;if(assignments[id]){delete assignments[id];draw();return;}if(count(wanted)>= (wanted==='red'?5:6) && assignments[id]!==wanted){updateFeedback('Alle '+(wanted==='red'?'roten':'grünen')+' Pfeile sind verteilt. Tippe auf einen gelegten Pfeil, um ihn zu entfernen.');return;}assignments[id]=wanted;draw();}else{if(f.type!=='green')return;if(chosen===null){delete labels[id];draw();return;}const item=flows.filter(x=>x.type==='green')[Number(chosen)];if(!item)return;for(const k of Object.keys(labels)){if(labels[k]===item.id)delete labels[k]}labels[id]=item.id;draw();}}
+function allPlaced(){return stage===1?Object.keys(assignments).length===flows.length:Object.keys(labels).length===6}
+function draw(){drawZones();drawBank();$('step').textContent=stage;$('guide').textContent=stage===1?'Ziehe 5 rote Geldpfeile und 6 grüne Warenpfeile zu den passenden Verbindungen. Tippen statt Ziehen funktioniert auch.':'Ziehe jetzt die 6 grünen Waren- und Dienstleistungskärtchen zu ihren Pfeilen.';$('bank-title').textContent=stage===1?'Pfeile auswählen':'Waren und Dienstleistungen zuordnen';$('check').disabled=!allPlaced()||attempted;$('check').hidden=attempted||done;$('next').hidden=!attempted||stage!==1;$('solve').hidden=done;const score=stage===1?Object.keys(assignments).length:Object.keys(labels).length;updateFeedback(done?'Geschafft!':score+' von '+(stage===1?11:6)+' Feldern belegt.');}
+function logResult(n){if(logged)return;logged=true;try{window.SafariTelemetry?.record({task:'Grittibaenz Geldfluss Abschluss',correct:n===17,correctCount:n,total:17,answer:n+'/17',expected:'17/17'})}catch(_){}}
+$('check').onclick=()=>{if(!allPlaced())return;attempted=true;let hits=0;if(stage===1){for(const f of flows){const z=$('zone-'+f.id),ok=assignments[f.id]===f.type;z.classList.add(ok?'correct':'wrong');if(ok)hits++}firstScore=hits;updateFeedback(hits+' von 11 Pfeilen richtig. Richtig! Die grünen Kärtchen kommen als Nächstes.');$('check').hidden=true;$('next').hidden=false;}else{for(const f of flows.filter(x=>x.type==='green')){const z=$('zone-'+f.id),ok=labels[f.id]===f.id;z.classList.add(ok?'correct':'wrong');if(ok)hits++}done=true;const total=firstScore+hits;updateFeedback('Geschafft! '+total+' von 17 richtig. Du kannst die Lösung anschauen oder nochmals üben.');$('check').hidden=true;logResult(total)}};
+$('next').onclick=()=>{stage=2;chosen=null;attempted=false;draw();};
+$('restart').onclick=reset;
+$('solve').onclick=()=>{assignments=Object.fromEntries(flows.map(f=>[f.id,f.type]));labels=Object.fromEntries(flows.filter(f=>f.type==='green').map(f=>[f.id,f.id]));stage=2;chosen=null;done=true;attempted=true;draw();updateFeedback('Das ist die Lösung. Rot zeigt Geld, Grün zeigt Waren und Dienstleistungen.');$('check').hidden=true;$('next').hidden=true};
+reset();
+})();
+</script>
+<script src="../assets/login-config.js"></script><script src="../assets/game-telemetry.js"></script><script src="../assets/new-safari-bridge.js"></script></body></html>
