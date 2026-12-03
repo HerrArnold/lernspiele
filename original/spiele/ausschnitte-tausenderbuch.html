@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ausschnitte aus dem Tausenderbuch</title>
+  <style>
+    :root{
+      --tile-size:68px;
+      --bg:#f8f5ea;
+      --card:#fffdf7;
+      --green:#2f6b52;
+      --lightgreen:#dfeee4;
+      --brown:#8b5a2b;
+      --gold:#e4b65b;
+      --line:#47544a;
+      --wrong:#c54a4a;
+      --right:#2e8b57;
+      --blue:#4779c6;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Trebuchet MS", Arial, sans-serif;background:var(--bg);color:#243127}
+    .page{max-width:1200px;margin:0 auto;padding:16px}
+    h1{margin:0 0 6px;color:var(--green);font-size:clamp(28px,4vw,42px)}
+    .subtitle{margin:0 0 16px;color:#5b665f;line-height:1.5}
+    .layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
+    .card{background:var(--card);border:2px solid #dccda7;border-radius:18px;padding:16px;box-shadow:0 5px 16px rgba(0,0,0,.06)}
+    .task-title{font-size:22px;font-weight:800;color:var(--green);margin-bottom:8px}
+    .helper{background:#f7f0cf;border:2px solid #eadba2;border-radius:14px;padding:10px 12px;line-height:1.45;margin-bottom:14px}
+    .grid-wrap{display:flex;justify-content:center;align-items:center;min-height:420px;padding:6px}
+    .excerpt-grid{display:grid;gap:0;justify-content:center;align-content:center}
+    .cell,.ghost{
+      width:var(--tile-size);height:var(--tile-size);border:2px solid #2e2e2e;background:#fff;display:flex;align-items:center;justify-content:center;
+      position:relative;
+    }
+    .cell.rough{border-radius:8px}
+    .cell.fixed{background:#eef6ff}
+    .cell input{
+      width:100%;height:100%;border:none;background:transparent;text-align:center;font-size:28px;font-weight:800;color:#1f2e25;outline:none;
+    }
+    .cell input::placeholder{color:#a6aaa6}
+    .cell .value{font-size:28px;font-weight:800}
+    .cell.correct{background:#e5f6e7}
+    .cell.wrong{background:#f9dcdc}
+    .ghost{border:none;background:transparent}
+    .buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    button{border:none;border-radius:14px;padding:12px 18px;font-size:17px;font-weight:800;cursor:pointer}
+    .primary{background:var(--green);color:#fff}
+    .secondary{background:#e7ecdf;color:#26412d}
+    .warning{background:#efd2ab;color:#704800}
+    .status{min-height:30px;margin-top:12px;font-weight:800}
+    .status.ok{color:var(--right)}
+    .status.bad{color:var(--wrong)}
+    .mini{font-size:14px;color:#5d665e;font-weight:600}
+    .scoreboard{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+    .pill{background:#edf5ee;border:2px solid #d6e6d8;border-radius:999px;padding:8px 14px;font-weight:800;color:#335440}
+    .book-box h2{margin:0 0 8px;font-size:22px;color:var(--green)}
+    .book-page{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#7f8f80;padding:6px;border-radius:12px}
+    .page-cell{background:#fff;border-radius:5px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#233024;border:1px solid #dfe8df}
+    .page-cell.active{background:#ffeaa8;border:2px solid #d0922e}
+    .page-cell.anchor{background:#cfe7ff;border:2px solid var(--blue)}
+    .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px;color:#4d5a50;font-weight:700}
+    .legend span{display:inline-flex;align-items:center;gap:7px}
+    .dot{width:16px;height:16px;border-radius:4px;display:inline-block;border:2px solid rgba(0,0,0,.15)}
+    .dot.yellow{background:#ffeaa8}
+    .dot.blue{background:#cfe7ff}
+    .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .shape{font-size:13px;background:#f1f3ed;border:1px solid #d8dfd7;border-radius:999px;padding:6px 10px;font-weight:700;color:#4d5d50}
+    .solution-note{margin-top:8px;background:#f1f7fb;border:2px solid #d8e6f2;border-radius:12px;padding:10px 12px;line-height:1.45}
+    @media (max-width:980px){
+      .layout{grid-template-columns:1fr}
+      .grid-wrap{min-height:320px}
+      :root{--tile-size:58px}
+      .cell input,.cell .value{font-size:24px}
+    }
+    @media (max-width:640px){
+      .page{padding:10px}
+      :root{--tile-size:46px}
+      .cell input,.cell .value{font-size:19px}
+      .page-cell{font-size:10px}
+      .task-title{font-size:19px}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>🔢 Ausschnitte aus dem Tausenderbuch</h1>
+  <p class="subtitle">Trage die fehlenden Zahlen in den Ausschnitt ein. Im Tausenderbuch gilt: <strong>nach rechts +1</strong>, <strong>nach links -1</strong>, <strong>nach unten +10</strong>, <strong>nach oben -10</strong>.</p>
+
+  <div class="scoreboard">
+    <div class="pill">Aufgabe: <span id="taskCount">1</span></div>
+    <div class="pill">Richtig gelöst: <span id="correctCount">0</span></div>
+    <div class="pill">Form: <span id="shapeName">–</span></div>
+  </div>
+
+  <div class="layout" style="margin-top:16px;">
+    <section class="card">
+      <div class="task-title">Dein Ausschnitt</div>
+      <div class="helper">Schreibe die fehlenden Zahlen in die leeren Kästchen. Manchmal sind <strong>eine</strong>, selten auch <strong>zwei oder drei</strong> Zahlen schon vorgegeben.</div>
+      <div class="grid-wrap">
+        <div id="excerptGrid" class="excerpt-grid" aria-label="Ausschnitt aus dem Tausenderbuch"></div>
+      </div>
+      <div class="buttons">
+        <button class="primary" id="checkBtn">Prüfen</button>
+        <button class="secondary" id="newBtn">Neue Aufgabe</button>
+        <button class="warning" id="showBtn">Lösung zeigen</button>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="solutionNote" class="solution-note" hidden>Wenn etwas falsch war, siehst du unten die <strong>ganze passende Seite</strong> aus dem Tausenderbuch. Die gelben Kästchen zeigen genau, wo dein Ausschnitt liegt.</div>
+    </section>
+
+    <aside class="card book-box">
+      <h2>📖 Passende Seite im Tausenderbuch</h2>
+      <p class="mini" id="pageInfo">Prüfe zuerst deine Lösung. Wenn etwas falsch ist, erscheint hier die passende Hunderterseite.</p>
+      <div id="bookPage"></div>
+      <div class="legend" id="legend" hidden>
+        <span><i class="dot yellow"></i> Ausschnitt</span>
+        <span><i class="dot blue"></i> Vorgegebene Zahl</span>
+      </div>
+      <div class="examples">
+        <span class="shape">Quadrat</span>
+        <span class="shape">Rechteck</span>
+        <span class="shape">Treppe</span>
+        <span class="shape">L-Form</span>
+        <span class="shape">andere Formen</span>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const masks = [
+    {name:'Quadrat 2×2', cells:[[0,0],[1,0],[0,1],[1,1]]},
+    {name:'Quadrat 3×3', cells:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]]},
+    {name:'Rechteck 4×2', cells:[[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1]]},
+    {name:'Rechteck 5×3', cells:[[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2]]},
+    {name:'Streifen 6×1', cells:[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]]},
+    {name:'Hohes Rechteck 3×4', cells:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[0,3],[1,3],[2,3]]},
+    {name:'Treppe', cells:[[0,2],[1,2],[0,3],[1,3],[1,1],[2,1],[3,1],[2,2],[3,2],[2,0],[3,0],[4,0],[4,1]]},
+    {name:'Doppelblock', cells:[[0,1],[1,1],[0,2],[1,2],[1,0],[2,0],[3,0],[2,1],[3,1]]},
+    {name:'Verschoben', cells:[[0,0],[1,0],[0,1],[1,1],[1,2],[2,2],[1,3],[2,3]]},
+    {name:'L-Form', cells:[[0,0],[0,1],[0,2],[1,2],[2,2],[3,2],[3,3],[3,4]]},
+    {name:'S-Form', cells:[[0,0],[1,0],[0,1],[1,1],[1,2],[2,2],[1,3],[2,3]]},
+    {name:'Grosses L', cells:[[0,0],[1,0],[2,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3]]}
+  ];
+
+  const excerptGrid = document.getElementById('excerptGrid');
+  const bookPage = document.getElementById('bookPage');
+  const pageInfo = document.getElementById('pageInfo');
+  const status = document.getElementById('status');
+  const taskCountEl = document.getElementById('taskCount');
+  const correctCountEl = document.getElementById('correctCount');
+  const shapeNameEl = document.getElementById('shapeName');
+  const legend = document.getElementById('legend');
+  const solutionNote = document.getElementById('solutionNote');
+
+  let current = null;
+  let taskCount = 1;
+  let correctCount = 0;
+  let completed = false;
+  let advanceTimer = null;
+
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+  function normalize(cells){
+    const minX = Math.min(...cells.map(c=>c[0]));
+    const minY = Math.min(...cells.map(c=>c[1]));
+    return cells.map(([x,y])=>[x-minX,y-minY]);
+  }
+  function getBounds(cells){
+    return {
+      width: Math.max(...cells.map(c=>c[0])) + 1,
+      height: Math.max(...cells.map(c=>c[1])) + 1
+    };
+  }
+
+  function chooseTask(){
+    completed = false;
+    const mask = JSON.parse(JSON.stringify(masks[randInt(0,masks.length-1)]));
+    mask.cells = normalize(mask.cells);
+    const bounds = getBounds(mask.cells);
+    const offsetCol = randInt(0, 10 - bounds.width);
+    const offsetRow = randInt(0, 10 - bounds.height);
+    const hundredPage = randInt(0,9); // 0 = 1-100
+    const pageStart = hundredPage * 100 + 1;
+
+    const cells = mask.cells.map(([x,y],idx) => {
+      const col = offsetCol + x;
+      const row = offsetRow + y;
+      const value = pageStart + row * 10 + col;
+      return { id:'c'+idx, x, y, col, row, value };
+    });
+
+    const cluePool = shuffle([...cells]);
+    let clueCount = 1;
+    if (cells.length >= 6 && Math.random() < 0.23) clueCount = 2;
+    if (cells.length >= 9 && Math.random() < 0.08) clueCount = 3;
+    const fixedIds = new Set(cluePool.slice(0, clueCount).map(c => c.id));
+
+    return {
+      maskName: mask.name,
+      bounds,
+      pageStart,
+      pageNumber: hundredPage + 1,
+      cells,
+      fixedIds,
+      attempts: 0
+    };
+  }
+
+  function renderTask(){
+    excerptGrid.innerHTML = '';
+    excerptGrid.style.gridTemplateColumns = `repeat(${current.bounds.width}, var(--tile-size))`;
+
+    const map = new Map(current.cells.map(c => [`${c.x},${c.y}`, c]));
+    for(let y=0; y<current.bounds.height; y++){
+      for(let x=0; x<current.bounds.width; x++){
+        const key = `${x},${y}`;
+        const cell = map.get(key);
+        if(!cell){
+          const ghost = document.createElement('div');
+          ghost.className = 'ghost';
+          excerptGrid.appendChild(ghost);
+          continue;
+        }
+        const box = document.createElement('div');
+        box.className = 'cell rough';
+        box.dataset.id = cell.id;
+        if(current.fixedIds.has(cell.id)){
+          box.classList.add('fixed');
+          const span = document.createElement('span');
+          span.className = 'value';
+          span.textContent = cell.value;
+          box.appendChild(span);
+        } else {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.inputMode = 'numeric';
+          input.pattern = '[0-9]*';
+          input.maxLength = 4;
+          input.setAttribute('aria-label', `Zahl für Kästchen ${cell.id}`);
+          input.dataset.answer = String(cell.value);
+          input.dataset.id = cell.id;
+          input.addEventListener('input', () => {
+            input.value = input.value.replace(/[^0-9]/g,'').slice(0,4);
+          });
+          box.appendChild(input);
+        }
+        excerptGrid.appendChild(box);
+      }
+    }
+    shapeNameEl.textContent = current.maskName;
+    taskCountEl.textContent = taskCount;
+    status.textContent = '';
+    status.className = 'status';
+    pageInfo.textContent = 'Prüfe zuerst deine Lösung. Wenn etwas falsch ist, erscheint hier die passende Hunderterseite.';
+    bookPage.innerHTML = '';
+    legend.hidden = true;
+    solutionNote.hidden = true;
+    document.getElementById('checkBtn').disabled = false;
+    document.getElementById('showBtn').disabled = false;
+  }
+
+  function showBookPage(){
+    bookPage.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'book-page';
+    const activeSet = new Set(current.cells.map(c => `${c.row},${c.col}`));
+    const fixedSet = new Set(current.cells.filter(c => current.fixedIds.has(c.id)).map(c => `${c.row},${c.col}`));
+    for(let r=0; r<10; r++){
+      for(let c=0; c<10; c++){
+        const d = document.createElement('div');
+        d.className = 'page-cell';
+        if(activeSet.has(`${r},${c}`)) d.classList.add('active');
+        if(fixedSet.has(`${r},${c}`)) d.classList.add('anchor');
+        d.textContent = current.pageStart + r*10 + c;
+        wrap.appendChild(d);
+      }
+    }
+    bookPage.appendChild(wrap);
+    pageInfo.innerHTML = `<strong>Tausenderbuch – Seite ${current.pageNumber}</strong><br>Zahlen von <strong>${current.pageStart}</strong> bis <strong>${current.pageStart + 99}</strong>`;
+    legend.hidden = false;
+    solutionNote.hidden = false;
+  }
+
+  function revealSolution(markWrong=true){
+    const boxes = excerptGrid.querySelectorAll('.cell');
+    boxes.forEach(box => {
+      const id = box.dataset.id;
+      const cell = current.cells.find(c => c.id === id);
+      if(!cell) return;
+      const input = box.querySelector('input');
+      if(input){
+        const given = input.value.trim();
+        const right = String(cell.value);
+        if(markWrong){
+          if(given === right) box.classList.add('correct');
+          else box.classList.add('wrong');
+        }
+        box.innerHTML = `<span class="value">${right}</span>`;
+      }
+    });
+    showBookPage();
+  }
+
+  function checkTask(){
+    if(completed) return;
+    current.attempts += 1;
+    let allFilled = true;
+    let allCorrect = true;
+    excerptGrid.querySelectorAll('input').forEach(input => {
+      const box = input.parentElement;
+      box.classList.remove('wrong','correct');
+      const value = input.value.trim();
+      const right = input.dataset.answer;
+      if(!value) allFilled = false;
+      if(value && value === right) box.classList.add('correct');
+      if(value && value !== right) box.classList.add('wrong');
+      if(value !== right) allCorrect = false;
+    });
+
+    if(!allFilled){
+      status.textContent = 'Bitte fülle zuerst alle leeren Kästchen aus.';
+      status.className = 'status bad';
+      return;
+    }
+
+    completed = true;
+    document.getElementById('checkBtn').disabled = true;
+    document.getElementById('showBtn').disabled = true;
+    if(allCorrect){
+      correctCount += 1;
+      correctCountEl.textContent = correctCount;
+      status.textContent = 'Super! Dein Ausschnitt stimmt.';
+      status.className = 'status ok';
+      tryReport(true);
+      advanceTimer = setTimeout(() => {
+        advanceTimer = null;
+        taskCount += 1;
+        current = chooseTask();
+        renderTask();
+      }, 1600);
+    } else {
+      status.textContent = 'Noch nicht ganz richtig. Unten siehst du nun die Lösung und die passende Seite im Tausenderbuch.';
+      status.className = 'status bad';
+      revealSolution(true);
+      tryReport(false);
+    }
+  }
+
+  function showOnlySolution(){
+    if(completed) return;
+    completed = true;
+    document.getElementById('checkBtn').disabled = true;
+    document.getElementById('showBtn').disabled = true;
+    status.textContent = 'Hier ist die Lösung mit der passenden Seite im Tausenderbuch.';
+    status.className = 'status';
+    revealSolution(false);
+  }
+
+  function nextTask(){
+    if(advanceTimer){clearTimeout(advanceTimer);advanceTimer = null;}
+    taskCount += 1;
+    current = chooseTask();
+    renderTask();
+  }
+
+  // Gleiches LernSafari-Telemetrieformat wie die vorhandenen Lernspiele.
+  function tryReport(success){
+    try {
+      window.SafariTelemetry?.record({
+        task:'Tausenderbuch Ausschnitt Abschluss',
+        correct:success,
+        correctCount:success?1:0,
+        total:1,
+        answer:success?'1/1':'0/1',
+        expected:'1/1'
+      });
+    } catch(_) {}
+  }
+
+  document.getElementById('checkBtn').addEventListener('click', checkTask);
+  document.getElementById('newBtn').addEventListener('click', nextTask);
+  document.getElementById('showBtn').addEventListener('click', showOnlySolution);
+
+  current = chooseTask();
+  renderTask();
+})();
+</script>
+<script src="../assets/login-config.js"></script>
+<script src="../assets/game-telemetry.js"></script>
+<script src="../assets/new-safari-bridge.js"></script>
+</body>
+</html>
