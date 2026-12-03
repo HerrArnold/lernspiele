@@ -26,7 +26,8 @@
         ['Tausenderbuch: Wege gehen','tausenderbuch-wege-gehen.html'],
         ['Zahlenstrahl: Zahlen eintragen','zahlenstrahl-zahlen-eintragen.html'],
         ['Nachbarzahl, Nachbarzehner, Nachbarhunderter','nachbarzahlen-tausenderraum.html'],
-        ['Teste dein Wissen: Tausenderraum','tausenderraum-teste-dein-wissen.html']
+        ['Teste dein Wissen: Tausenderraum','tausenderraum-teste-dein-wissen.html'],
+        ['Ausschnitte aus dem Tausenderbuch','ausschnitte-tausenderbuch.html']
       ]},
       {name:'Tausenderraum – bisherige Übungen',icon:'📚',archived:true,games:[
         ['In der Stellentafel eintragen','stellentafel.html'],
