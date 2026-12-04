@@ -8,6 +8,7 @@
         ['7er-Reihe: Entdecken und Üben','einmaleins-siebener.html'],
         ['8er-Reihe: Entdecken und Üben','einmaleins-achter.html'],
         ['Mix: 7er und 8er','einmaleins-mix-sieben-acht.html'],
+        ['🎵 Einmaleinslieder','einmaleins-lieder.html'],
         ['Teste dein Wissen: gesamtes Einmaleins','einmaleins-test-alle.html']
       ]},
       {name:'Einmaleins – bisherige Reihen',icon:'📚',archived:true,games:[
