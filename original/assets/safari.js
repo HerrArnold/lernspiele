@@ -64,6 +64,8 @@ function dayIndex(iso){
  if(day===6)date.setUTCDate(date.getUTCDate()-1);
  if(day===0)date.setUTCDate(date.getUTCDate()-2);
  const schoolDate=date.toISOString().slice(0,10);
+ // Schulfreier 8. Dezember (Mariä Empfängnis): Montagsaufgaben sichtbar lassen.
+ if(schoolDate==='2026-12-08')return days.findIndex(d=>d.date==='2026-12-07');
  const matched=days.findIndex(d=>d.date===schoolDate);
  // Vor dem Start die Freitagsserie anzeigen, danach keine Aufgaben wiederholen.
  return matched>=0?matched:(schoolDate<'2026-11-06'?0:null);
