@@ -32,19 +32,19 @@
  function unlockButtons(){
    if(!ready())return;
    document.querySelectorAll('.ls-advent-challenge #ls-advent-send').forEach(b=>{
-     const day=Number(b.closest('.ls-advent-challenge')?.querySelector('.ls-advent-challenge-top small')?.textContent.match(/Türchen\s+(\d+)/)?.[1]);
+     const day=Number(b.closest('.ls-advent-challenge')?.dataset.day);
      const allowed=Number.isInteger(day)&&root.LernSafariAdvent?.unlocked(day)===true&&b.dataset.previewOnly!=='1';
      b.disabled=!allowed;
      if(allowed)b.title='Freiwillig und privat mit Herrn Arnold teilen';
    });
    document.querySelectorAll('.ls-advent-challenge .ls-advent-info').forEach(x=>{
-     if(x.textContent.includes('erst aktiviert'))x.textContent='Nur Herr Arnold kann deinen freiwilligen Beitrag sehen. Du kannst ihn später aktualisieren.';
+     if(x.textContent.includes('erst aktiviert'))x.textContent='';
    });
  }
  async function submit(button){
    const host=button.closest('.ls-advent-challenge'),text=host.querySelector('#ls-advent-text')?.value.trim()||'';
    const file=host.querySelector('#ls-advent-file')?.files?.[0];
-   const day=Number(host.querySelector('.ls-advent-challenge-top small')?.textContent.match(/Türchen\s+(\d+)/)?.[1]);
+   const day=Number(host.dataset.day);
    const status=host.querySelector('.ls-advent-info');
    if(!root.LernSafariAdvent?.unlocked(day)||button.dataset.previewOnly==='1'){
      status.textContent='Dieses Türchen ist nur in der Flamingo-Vorschau geöffnet. Eine Einsendung ist nicht möglich.';
