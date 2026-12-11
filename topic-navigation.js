@@ -4,23 +4,21 @@
 (function(){
   const topicData={
     Mathe:[
-      {name:'Einmaleins – 7er und 8er',icon:'✖️',games:[
-        ['7er-Reihe: Entdecken und Üben','einmaleins-siebener.html'],
-        ['8er-Reihe: Entdecken und Üben','einmaleins-achter.html'],
-        ['Mix: 7er und 8er','einmaleins-mix-sieben-acht.html'],
-        ['🎵 Einmaleinslieder','einmaleins-lieder.html'],
-        ['Teste dein Wissen: gesamtes Einmaleins','einmaleins-test-alle.html']
-      ]},
-      {name:'Einmaleins – bisherige Reihen',icon:'📚',archived:true,games:[
-        ['2er-Reihe','einmaleins-zweier.html'],
-        ['3er-Reihe','einmaleins-dreier.html'],
-        ['4er-Reihe','einmaleins-vierer.html'],
-        ['5er-Reihe','einmaleins-fuenfer.html'],
-        ['6er-Reihe','einmaleins-sechser.html'],
-        ['9er-Reihe','einmaleins-neuner.html'],
-        ['10er-Reihe','einmaleins-zehner.html'],
-        ['Mix: 2er, 5er, 10er','einmaleins-mix.html'],
-        ['Mix: 3er, 4er, 6er, 9er','einmaleins-mix-neue-reihen.html']
+      {name:'Einmaleins',icon:'✖️',archived:true,games:[
+        ["Teste dein Wissen: gesamtes Einmaleins","einmaleins-test-alle.html"],
+        ["Mix: 2er, 5er, 10er","einmaleins-mix.html"],
+        ["Mix: 3er, 4er, 6er, 9er","einmaleins-mix-neue-reihen.html"],
+        ["Mix: 7er und 8er","einmaleins-mix-sieben-acht.html"],
+        ["🎵 Einmaleinslieder","einmaleins-lieder.html"],
+        ["2er-Reihe","einmaleins-zweier.html"],
+        ["3er-Reihe","einmaleins-dreier.html"],
+        ["4er-Reihe","einmaleins-vierer.html"],
+        ["5er-Reihe","einmaleins-fuenfer.html"],
+        ["6er-Reihe","einmaleins-sechser.html"],
+        ["7er-Reihe: Entdecken und Üben","einmaleins-siebener.html"],
+        ["8er-Reihe: Entdecken und Üben","einmaleins-achter.html"],
+        ["9er-Reihe","einmaleins-neuner.html"],
+        ["10er-Reihe","einmaleins-zehner.html"]
       ]},
       {name:'Tausenderraum – neue Übungen',icon:'🔢',games:[
         ['Tausenderbuch: Zahlen finden','finde-die-zahl.html'],
@@ -44,8 +42,8 @@
         ['Nomen, Verb oder keines von beidem?','deutsch-wortarten-erkennen.html']
       ]},
       {name:'Briefe',icon:'✉️',games:[['Briefe entdecken','briefe-entdecken.html']]},
-      {name:'Vom Hören zum Sprechen',icon:'💬',games:[['Gefühle und direkte Rede','gefuehle-direkte-rede.html']]},
-      {name:'Hörverständnis',icon:'👂',games:[
+      {name:'Vom Hören zum Sprechen',icon:'💬',archived:true,games:[['Gefühle und direkte Rede','gefuehle-direkte-rede.html']]},
+      {name:'Hörverständnis',icon:'👂',archived:true,games:[
         ['Der freche Affe','hoerverstehen-kurz-affe.html'],
         ['Der kleine Löwe','hoerverstehen-kurz-loewe.html'],
         ['Die verschwundene Brille','hoerverstehen-kurz-brille.html'],
@@ -75,12 +73,12 @@
         ['Notenname - Notenbild - Rhythmussprache','rhythmus-trio-profi.html'],
         ['Teste dein Wissen','teste-dein-wissen-musik.html']
       ]},
-      {name:'Say-Hi: "I bi da für di"',icon:'🎤',games:[
+      {name:'Say-Hi: "I bi da für di"',icon:'🎤',archived:true,games:[
         ['SayHi: Singen','sayhi-singen.html'],['SayHi: Tanz','sayhi-tanz.html']
       ]}
     ],
     Englisch:[
-      {name:'Unit 2 "My body"',icon:'<img class="safari-uk-flag" src="assets/uk-flag.svg" alt="" aria-hidden="true">',games:[
+      {name:'Unit 2 "My body"',icon:'<img class="safari-uk-flag" src="assets/uk-flag.svg" alt="" aria-hidden="true">',archived:true,games:[
         ['Singular - Plural','englisch-singular-plural.html'],
         ['Körperteile benennen','englisch-koerperteile-benennen.html'],
         ['Chants: Two little eyes & Wiggle','englisch-chants-my-body.html'],
