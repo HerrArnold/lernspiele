@@ -116,9 +116,10 @@ renderBaobab=function(){
      <button class="baobab-hotspot baobab-animals" type="button" data-baobab-new="animals"><span>🐾 Unsere Klassentiere</span></button>
      <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>24 kleine Taten</small></span></button>
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
+     <button class="baobab-hotspot baobab-pokedex" type="button" data-baobab-new="pokedex"><span>◉ Unser Pokédex</span></button>
    </div>
-   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button></div>
-   <div style="text-align:center;margin:14px 0"><button type="button" class="primary" data-baobab-new="pokedex">◉ Unser Pokédex</button></div><p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
+   <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button></div>
+   <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;
  root.querySelectorAll('[data-baobab-new]').forEach(button=>button.addEventListener('click',()=>{
    const id=button.dataset.baobabNew;
