@@ -118,7 +118,7 @@ renderBaobab=function(){
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
    </div>
    <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button></div>
-   <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
+   <div style="text-align:center;margin:14px 0"><button type="button" class="primary" data-baobab-new="pokedex">◉ Unser Pokédex</button></div><p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;
  root.querySelectorAll('[data-baobab-new]').forEach(button=>button.addEventListener('click',()=>{
    const id=button.dataset.baobabNew;
@@ -133,6 +133,11 @@ renderBaobab=function(){
      }else{
        root.querySelector('#ls-advent-mount').textContent='Der Adventskalender konnte nicht geladen werden. Bitte die Seite aktualisieren.';
      }
+   }else if(id==='pokedex'){
+     root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromPokedex">← Zum Baobab-Baum</button><div id="ls-pokedex-mount"></div></section>';
+     root.querySelector('#backFromPokedex').onclick=()=>renderBaobab();
+     const mount=root.querySelector('#ls-pokedex-mount');
+     if(window.LernSafariPokedex)window.LernSafariPokedex.mount(mount);else mount.textContent='Der Pokédex konnte nicht geladen werden. Bitte aktualisiere die Seite.';
    }else if(id==='projects'){
      root.innerHTML='<div class="baobab-gallery-page"><button type="button" class="integration-back" id="returnFromProjects">← Zum Baobab-Baum</button><div id="baobabGalleryContent"></div></div>';
      root.querySelector('#returnFromProjects').onclick=()=>renderBaobab();
