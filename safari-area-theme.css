@@ -276,3 +276,21 @@ body:has(#destinationScreen.is-baobab:not([hidden])),
  .is-valley .dest-emoji{flex-basis:82px!important;width:82px!important;height:82px!important}
  .is-valley .valley-hornvogel-title{max-height:82px!important}
 }
+
+/* Four compact wooden signs in the empty right-hand sky and savanna.
+   All signs end above the foreground animal silhouettes (y >= 43%). */
+.baobab-new-map .baobab-hotspot{
+ width:30%!important;min-width:0!important;height:10%!important;
+ padding:0.4% 1%!important;box-sizing:border-box;
+ display:flex;align-items:center;justify-content:center;
+ font-size:clamp(9px,1.45vw,20px)!important;line-height:1.1!important;
+}
+.baobab-new-map .baobab-hotspot small{margin-top:2px!important}
+.baobab-new-map .baobab-animals{left:79%!important;top:8%!important}
+.baobab-new-map .baobab-advent{left:79%!important;top:19%!important}
+.baobab-new-map .baobab-projects{left:79%!important;top:30%!important}
+.baobab-new-map .baobab-pokedex{left:82%!important;top:41%!important;width:26%!important}
+@media(max-width:800px){
+ .baobab-new-map .baobab-hotspot{font-size:clamp(8px,1.6vw,13px)!important}
+ .baobab-new-map~.baobab-mobile-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
