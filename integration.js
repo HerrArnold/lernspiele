@@ -101,6 +101,8 @@ renderLagoon=function(){
   activeLagoonSubject=null;
   const root=document.getElementById('destinationContent');
   root.innerHTML=`<section class="original-lagoon integration-shell integration-area-lagoon">${integrationTrail('Lern-Lagune','','Fächer')}<div class="integration-hero"><div class="integration-icon" aria-hidden="true">🌊</div><div class="integration-hero-text"><span class="integration-kicker">Die Lern-Lagune</span><h2>Wähle ein Fach!</h2><p>Wähle einen Felsen oder einen Fachknopf.</p></div><aside class="integration-side-note"><strong>Safari-Tipp</strong> Du kannst ein Fach entweder über die grossen Felsen oder über die Fachknöpfe unten öffnen.</aside></div><div class="integration-context-grid"><article class="integration-context-card"><strong>Mathematik</strong><p>Einmaleins, Stellenwert und «Zahl erkennen» warten in der Lagune.</p></article><article class="integration-context-card"><strong>Sprachen & Musik</strong><p>Deutsch, Englisch und Musik bleiben mit ihren bekannten Übungen erhalten.</p></article><article class="integration-context-card"><strong>NMG</strong><p>Auch die Rabenvögel und andere NMG-Inhalte sind direkt eingebettet erreichbar.</p></article></div><div class="integration-scene-card"><div class="integration-lagoon-scene"><img src="assets/lern-lagune.png" alt="Lagune mit fünf beschrifteten Felsen: Mathematik, Deutsch, NMG, Musik und Englisch." draggable="false">${[['Mathe','math'],['Deutsch','german'],['NMG','nmg'],['Musik','music'],['Englisch','english']].map(([s,cls])=>`<button type="button" data-original-subject="${s}" class="integration-stone integration-stone-${cls}" aria-label="${s==='Mathe'?'Mathematik':s} öffnen"></button>`).join('')}</div></div><div class="integration-subjects">${SUBJECTS.map(([id,label,icon])=>`<button type="button" data-original-subject="${id}">${icon} ${htmlSafe(label)}</button>`).join('')}</div></section>`;
+  const partyButton=document.createElement('button');partyButton.type='button';partyButton.className='gs-btn';partyButton.textContent='⭐ Die grosse Safari – Spiel beitreten';root.querySelector('.integration-subjects').after(partyButton);
+  partyButton.onclick=()=>{root.innerHTML='<section class="integration-shell integration-area-lagoon"><button type="button" class="integration-back" id="backFromLagoonParty">← Zur Lern-Lagune</button><div id="lagoonPartyMount"></div></section>';root.querySelector('#backFromLagoonParty').onclick=()=>renderLagoon();const mount=root.querySelector('#lagoonPartyMount');if(window.LernSafariParty)window.LernSafariParty.mount(mount,state.role);else mount.textContent='Bitte die Seite aktualisieren.';};
   root.querySelectorAll('[data-original-subject]').forEach(btn=>btn.onclick=()=>{safariSubject=btn.dataset.originalSubject;renderLagoon()});
 };
 renderValley=function(){
@@ -117,8 +119,10 @@ renderBaobab=function(){
      <button class="baobab-hotspot baobab-advent" type="button" data-baobab-new="advent"><span>🎄 Adventskalender<small>24 kleine Taten</small></span></button>
      <button class="baobab-hotspot baobab-projects" type="button" data-baobab-new="projects"><span>📸 Erlebnisse</span></button>
      <button class="baobab-hotspot baobab-pokedex" type="button" data-baobab-new="pokedex"><span>◉ Unser Pokédex</span></button>
+     
    </div>
    <div class="baobab-mobile-links"><button type="button" data-baobab-new="animals">🐾 Unsere Klassentiere</button><button type="button" data-baobab-new="advent">🎄 Adventskalender</button><button type="button" data-baobab-new="projects">📸 Erlebnisse</button><button type="button" data-baobab-new="pokedex">◉ Unser Pokédex</button></div>
+   <div class="integration-subjects"><button type="button" class="gs-btn" data-baobab-new="party">⭐ Safari-Abenteuer – Archiv</button></div>
    <p class="integration-note">Ein Klick auf ein Holzschild führt dich direkt zum passenden Bereich.</p>
  </section>`;
  root.querySelectorAll('[data-baobab-new]').forEach(button=>button.addEventListener('click',()=>{
@@ -134,6 +138,11 @@ renderBaobab=function(){
      }else{
        root.querySelector('#ls-advent-mount').textContent='Der Adventskalender konnte nicht geladen werden. Bitte die Seite aktualisieren.';
      }
+   }else if(id==='party'){
+     root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromParty">← Zum Baobab-Baum</button><div id="ls-party-mount"></div></section>';
+     root.querySelector('#backFromParty').onclick=()=>renderBaobab();
+     const mount=root.querySelector('#ls-party-mount');
+     if(window.LernSafariParty)window.LernSafariParty.mount(mount,state.role,{archiveOnly:true});else mount.textContent='Das Safari-Spiel konnte nicht geladen werden. Bitte aktualisiere die Seite.';
    }else if(id==='pokedex'){
      root.innerHTML='<section class="integration-shell integration-area-baobab"><button type="button" class="integration-back" id="backFromPokedex">← Zum Baobab-Baum</button><div id="ls-pokedex-mount"></div></section>';
      root.querySelector('#backFromPokedex').onclick=()=>renderBaobab();

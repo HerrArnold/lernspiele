@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS safari_party_requests(game_id TEXT NOT NULL REFERENCES safari_party_games(id),decision_id TEXT NOT NULL,team_id INTEGER NOT NULL,option_index INTEGER NOT NULL,PRIMARY KEY(game_id,decision_id,team_id));

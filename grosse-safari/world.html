@@ -1,0 +1,22 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Die grosse Safari</title><style>body{background:#2b422c;color:#ffeac2;font:1.15rem system-ui;display:grid;place-items:center;min-height:90vh;text-align:center}main{max-width:34rem;padding:2rem}button{padding:.7rem;font:inherit}</style></head><body><main><h1>Die grosse Safari</h1><p id="load">Die Savanne wird geladen …</p><button onclick="location.reload()">Neu laden</button></main><script>
+(async()=>{try{
+const p=new URLSearchParams(location.search),mode=p.get('mode'),id=p.get('id');if(!['host','beamer'].includes(mode)||!id)throw Error('Bitte die Spielwelt über die Flamingo-Lobby öffnen.');
+const test=p.get('env')==='test',base='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev';
+const scoped=test&&mode==='beamer',key='gs-beamer:'+id;
+if(scoped){
+ const admin=sessionStorage.getItem('lernsafari-admin-token-v2');
+ if(!sessionStorage.getItem(key)&&admin){
+  const r=await fetch(base+'/safari-party-beamer-session',{method:'POST',headers:{'X-Safari-Admin':admin,'Content-Type':'application/json'},body:JSON.stringify({id}),cache:'no-store'}),v=await r.json();
+  if(!r.ok||!v.token)throw Error(v.error||'Beamer-Berechtigung fehlt.');
+  sessionStorage.setItem(key,v.token);
+ }
+ sessionStorage.removeItem('lernsafari-admin-token-v2');
+ window.opener=null;
+}
+const token=sessionStorage.getItem(scoped?key:'lernsafari-admin-token-v2');if(!token)throw Error('Bitte die Ansicht erneut über Flamingo öffnen.');
+const res=await fetch(base+(scoped?'/safari-party-beamer':'/safari-party-sync')+'?id='+encodeURIComponent(id),{headers:scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token},cache:'no-store'}),x=await res.json();if(!res.ok||x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error(x.error||'Diese Partie ist nicht aktiv.');
+let parts=[];for(let k=0;k<18;k+=6){const block=await Promise.all(Array.from({length:6},(_,i)=>fetch('world8/part'+String(k+i).padStart(2,'0')+'.txt').then(r=>{if(!r.ok)throw Error('Ein Landschaftsteil fehlt.');return r.text()})));parts.push(...block);document.getElementById('load').textContent='Die Savanne wird geladen … '+parts.length+'/18';}
+const html=parts.join('');if(html.length!==12812458||!html.includes('resetGame();beginTurn();overview();')||!html.endsWith('</html>'))throw Error('Die Spielwelt ist unvollständig.');
+const bridge='<script src="world-sync.js?v=4"><'+'/script>';document.open();document.write(html.replace('</body>',bridge+'</body>'));document.close();
+}catch(e){document.getElementById('load').textContent=e.message;}})();
+</script></body></html>

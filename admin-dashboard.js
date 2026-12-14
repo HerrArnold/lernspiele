@@ -4,6 +4,7 @@
 (function(root){
  const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const areas=[
+  {id:'safariParty',icon:'⭐',name:'Die grosse Safari',desc:'Partie erstellen, Gruppen einteilen, Spielleitung und Beamer öffnen'},
   {id:'mathplan',icon:'📘',name:'Matheplan',desc:'Alle Aufgaben und Häkchen der Klasse oder einzelner Tiere'},
   {id:'matrix',icon:'📊',name:'Lernaktivität nach Inhalt',desc:'Lern-Lagune, Oase, Baobab: Durchläufe, erster und bester Wert'},
   {id:'assignments',icon:'📌',name:'Lernaufträge',desc:'Aufträge planen, Exit-Tickets und Tagesaufgaben ansehen'},
@@ -60,6 +61,7 @@
    shell.append(sec);sections[item.id]=sec;
    sec.querySelector('.admin-home').addEventListener('click',()=>open('home'));
   }
+  let safariPartyMounted=false;
   let mathPlanControl=null;
   if(sections.mathplan&&root.LernSafariMathPlanUI){
     const target=document.createElement('div');target.id='adminMathplanMount';
@@ -109,6 +111,7 @@
    if(name==='messages')messagesControl?.refresh();
    if(name==='advent')adventControl?.refresh();
    if(name==='mathplan')mathPlanControl?.refresh();
+   if(name==='safariParty'&&!safariPartyMounted){const target=document.createElement('div');sections.safariParty.append(target);if(root.LernSafariParty){root.LernSafariParty.mount(target,'cloudflare-admin');safariPartyMounted=true;}else{target.textContent='Safari-Lobby konnte nicht geladen werden. Bitte die Seite aktualisieren.';}}
    // Live activity is fetched only after an explicit click.
    if(name==='agenda')renderAgendaEditor();
    if(name==='memories')openMemories();

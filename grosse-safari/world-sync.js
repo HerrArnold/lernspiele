@@ -1,0 +1,154 @@
+/* Network bridge for the original offline world, host-authoritative. */
+(()=>{
+'use strict';
+const params=new URLSearchParams(location.search),mode=params.get('mode'),id=params.get('id'),host=mode==='host';
+const test=params.get('env')==='test',scoped=test&&!host;
+const apiURL='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev'+(scoped?'/safari-party-beamer':'/safari-party-sync');
+const token=sessionStorage.getItem(scoped?'gs-beamer:'+id:'lernsafari-admin-token-v2');
+const badge=document.createElement('div');badge.style.cssText='position:fixed;top:4px;right:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
+const blocker=document.createElement('div');blocker.style.cssText='position:fixed;inset:0;z-index:9999;background:#16291de8;color:white;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:35px';const notice=document.createElement('div');blocker.append(notice);document.body.append(blocker);
+function block(message,reload=true){blocker.style.display='grid';notice.replaceChildren();const p=document.createElement('p');p.textContent=message;notice.append(p);if(reload){const b=document.createElement('button');b.textContent='Spielstand neu laden';b.onclick=()=>location.reload();notice.append(b)}}
+block('Spielstand wird geladen …',false);
+const remote=document.createElement('div');remote.style.cssText='position:fixed;left:10px;bottom:10px;z-index:250;max-width:min(420px,85vw);background:#fff1ca;color:#432b11;border:2px solid #be9550;border-radius:12px;padding:10px;font:14px system-ui;box-shadow:0 5px 18px #0004';remote.hidden=true;document.body.append(remote);
+const copy=x=>JSON.parse(JSON.stringify(x));
+// Explicit projection: no decisions, requests, checkpoints, account IDs or item inventories.
+function publicSnapshot(s){
+ const out={};
+ for(const k of ['round','turn','activeTeam','phase','starNode','serial','last','gateOpen','bridgeOpen','remaining','banner','miniPaid'])if(s[k]!==undefined)out[k]=s[k];
+ out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:[]}));
+ for(const k of ['camera','motion'])if(s[k])out[k]={x:s[k].x,y:s[k].y,...(k==='camera'?{scale:s[k].scale}:{})};
+ if(s.scene)out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};
+ return out;
+}
+let revision=-1,decision=null,applyRequest=null,requestShown='',lastSent='',lastSave='',stopped=false,working=false,config=null,checkpoint=null;
+const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('grosse-safari:'+id):null;
+async function api(payload){
+ if(!host&&payload)throw Error('Beamer ist schreibgeschützt.');
+ const headers={...(scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token}),Accept:'application/json'};if(payload)headers['Content-Type']='application/json';
+ const r=await fetch(apiURL+(payload?'':'?id='+encodeURIComponent(id)),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Serverfehler');return x;
+}
+function fail(e){if(!host){badge.textContent='Beamer · Verbindung unterbrochen – neuer Versuch …';return;}stopped=true;remote.hidden=true;block('Verbindung unterbrochen: '+e.message+' . Es wird nicht weitergespielt. Beim Neuladen wird der letzte bestätigte Speicherpunkt verwendet.');}
+const publicPanel=document.createElement('section');publicPanel.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:250;width:min(620px,85vw);background:#fff4d5ee;color:#4a321b;border:3px solid #b88c48;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px #0005;font:600 20px system-ui;pointer-events:none';publicPanel.hidden=true;document.body.append(publicPanel);
+function publicScene(){
+ if(!$('eventScene').hidden)return {kind:'event',title:$('eventTitle').textContent,description:$('eventDescription').textContent};
+ if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent};
+ if(!$('shopScene').hidden)return {kind:'shop',title:$('shopTitle').textContent,description:'Die Gruppe entscheidet, ob sie einen Gegenstand kauft.'};
+ if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
+ return null;
+}
+function capture(){
+ const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
+ snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
+}
+function restore(s,counts,initial=false){
+ if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
+ activeTeam=Number.isInteger(s.activeTeam)?s.activeTeam:0;serial=s.serial||1;
+ Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode||graph.initial_star,last:!!s.last,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
+ for(const a of s.teams){const t=teams[a.id];Object.assign(t,{node:a.node,coins:a.coins,stars:a.stars,bag:(a.items||[]).map(x=>typeof x==='number'?{k:x,ready:serial}:x),openings:a.openings||0,laps:a.laps||0,steps:a.steps||0,red:a.red||0,shieldRound:a.shieldRound||0,childCount:counts?.[a.id]||3});}
+ game.eligible=actor().bag.filter(x=>x.ready<=serial);tokenEl=actor().el;state.currentNode=actor().node;state.moving=false;
+ if(state.gateOpen!==!!s.gateOpen||initial){state.gateOpen=!!s.gateOpen;updateGateVisual(state.gateOpen?1:0);}
+ if(state.bridgeOpen!==!!s.bridgeOpen||initial){state.bridgeOpen=!!s.bridgeOpen;updateBridgeVisual(state.bridgeOpen?1:0);if(bridgeMarker)bridgeMarker.hidden=state.bridgeOpen;}
+ arrangeTeams();drawTeams();updateStatuses();if(s.camera&&!host){state.followFigure=false;state.camera={x:s.camera.x,y:s.camera.y,scale:Math.max(fitScale(),s.camera.scale)};applyCamera()}
+ if(host&&initial){if(game.phase==='minigame'){miniInit();if(s.miniPaid){mini.paid=true;$('miniScene').hidden=true;$('roundPanel').hidden=false;renderAfterGame();}else renderRoundPanel();}else if(game.phase==='ended'){block('Die Partie ist abgeschlossen. Die Ergebnisse sind im Baobab-Archiv gespeichert.',false);return;}else overview();}
+ if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene;if(s.scene){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
+ if(!host&&s.banner&&badge.dataset.banner!==s.banner){badge.dataset.banner=s.banner;showTurn(s.banner);}
+ if(!host&&s.phase==='ended'){showTurn('Die Safari ist geschafft!',s.teams.slice().sort((a,b)=>b.stars-a.stars||b.coins-a.coins).map(t=>t.animal+' ★ '+t.stars).join(' · '));}
+}
+function setDecision(title,team,options,handler){
+ if(!host)return;decision={id:crypto.randomUUID(),title,team,options};applyRequest=handler;requestShown='';remote.hidden=true;lastSent='';
+}
+function clearDecision(){decision=null;applyRequest=null;requestShown='';remote.hidden=true;lastSent='';}
+const groupChoiceTitles=new Set(['Welchen Weg nehmt ihr?','Ein Stern wartet auf euch!','Rafikis Zauberstab','Rafikis Schutzblatt','Pumbaas Goldkäfer','Geschenkezauber','Item einsetzen','Zielgruppe wählen']);
+const originalChoose=choose;
+choose=function(title,desc,options){
+ const promise=originalChoose(title,desc,options);
+ if(!host||!groupChoiceTitles.has(title))return promise;
+ const enabled=options.map((o,i)=>({o,i})).filter(x=>!x.o.disabled);
+ let owner=activeTeam;if(title==='Rafikis Schutzblatt'){const t=teams.find(t=>desc.startsWith(name(t)+' '));if(t)owner=t.id;}
+ setDecision(title,owner,enabled.map(x=>x.o.label),i=>{const b=$('decisionOptions').querySelectorAll('button')[enabled[i]?.i];if(b&&!b.disabled)b.click()});
+ return promise.finally(clearDecision);
+};
+const originalShop=visitShop;
+visitShop=function(shop,t){
+ const promise=originalShop(shop,t);
+ if(!host||$('shopScene').hidden)return promise;
+ const goods=[...$('shopGoods').querySelectorAll('button')].filter(b=>!b.disabled);
+ const options=goods.map(b=>b.textContent.trim().replace(/\s+/g,' '));options.push('Weiter ohne Kauf');
+ setDecision($('shopTitle').textContent,t.id,options,i=>{if(i===goods.length)$('shopLeave').click();else{goods[i]?.click();remote.hidden=false;remote.replaceChildren(document.createTextNode('Kaufvorschlag ausgewählt. Bei Bedarf Item abgeben; Kauf in der Verkaufsszene bestätigen.'));}});
+ return promise.finally(clearDecision);
+};
+function offerReadyItem(){
+ if(!host||decision||busy||game.phase!=='ready'||game.used)return;
+ const ks=[2,4,5,7,8,9].filter(available).filter(k=>!([2,7].includes(k)&&!eligibleFoes().some(o=>validItemTarget(k,actor(),o)))&&!([8,9].includes(k)&&game.round<2)&&!(k===9&&actor().coins<15));
+ if(!ks.length)return;setDecision('Item einsetzen?',activeTeam,['Item-Auswahl öffnen'],()=>{clearDecision();itemBefore()});
+}
+const oldControls=controlsBusy;
+controlsBusy=function(v){if(v&&decision?.title==='Item einsetzen?')clearDecision();oldControls(v);};
+function requestPanel(req){
+ if(!decision||!req||!Number.isInteger(req.option_index)||!decision.options[req.option_index]){remote.hidden=true;return;}
+ const key=decision.id+':'+req.option_index;if(requestShown===key)return;requestShown=key;
+ remote.replaceChildren();let p=document.createElement('p');p.textContent=teams[decision.team]?name(teams[decision.team])+': '+decision.options[req.option_index]:decision.options[req.option_index];remote.append(p);
+ const b=document.createElement('button');b.textContent='Anfrage bestätigen';b.onclick=()=>{b.disabled=true;applyRequest?.(req.option_index);};const skip=document.createElement('button');skip.textContent='Nicht übernehmen';skip.onclick=()=>remote.hidden=true;remote.append(b,skip);remote.hidden=false;
+}
+function displayControls(){
+ const button=document.createElement('button');
+ button.style.cssText='position:fixed;bottom:10px;right:10px;z-index:10001;padding:10px 15px;font:600 14px system-ui;border-radius:9px;cursor:pointer';
+ if(host){button.textContent='Beameransicht in neuem Tab öffnen';button.onclick=()=>{const u=new URL(location.href);u.searchParams.set('mode','beamer');if(!window.open(u.href,'gs-beamer-'+id))alert('Bitte Pop-ups erlauben.');};}
+ else{
+ button.textContent='Vollbild';button.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{badge.textContent='Vollbild nicht verfügbar';}};
+ document.addEventListener('fullscreenchange',()=>button.textContent=document.fullscreenElement?'Vollbild verlassen':'Vollbild');
+ // Block all original interaction, including keyboard shortcuts, without blocking the display control.
+ for(const type of ['click','pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','wheel','keydown','keyup','submit']){
+ document.addEventListener(type,e=>{if(e.target===button||button.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();},{capture:true,passive:false});
+ }
+ document.querySelectorAll('button,input,select,textarea,a[href]').forEach(e=>{e.tabIndex=-1;if('disabled' in e)e.disabled=true;});
+ }
+ document.body.append(button);
+}
+function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
+async function tick(){
+ if(stopped||working)return;working=true;
+ try{
+  if(host){
+   offerReadyItem();
+   const s=capture(),isStable=stable(s),forSave=copy(s);if(isStable)delete forSave.decision;
+   // Do not repeat payouts after reconnect. An unfinished minigame restarts locally.
+   const sig=JSON.stringify(s),ss=JSON.stringify(forSave);
+   if(channel)channel.postMessage({id,s:publicSnapshot(s)});
+   if(sig!==lastSent||isStable&&ss!==lastSave){
+    if(isStable&&decision?.title==='Item einsetzen?'){ // checkpoint without optional request, then publish it for the group
+      if(ss!==lastSave){const r=await api({action:'publish',id,revision,state:forSave,stable:true});revision=r.revision;lastSave=ss;}
+      const r=await api({action:'publish',id,revision,state:s,stable:false});revision=r.revision;
+    }else{const r=await api({action:'publish',id,revision,state:s,stable:isStable});revision=r.revision;if(isStable)lastSave=ss;if(r.finished){stopped=true;badge.textContent='Partie archiviert';return;}}
+    lastSent=sig;
+   }
+   const x=await api();if(x.game?.id!==id||x.game.revision!==revision)throw Error('Spielstand wurde in einem anderen Fenster geändert.');
+   requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
+  }else{
+   const x=await api();if(x.game?.id!==id)throw Error('Die Partie ist nicht mehr verfügbar.');
+   if(x.game.revision!==revision){restore(publicSnapshot(x.game.state),null);revision=x.game.revision;}
+   badge.textContent='Beamer · '+(x.game.status==='finished'?'Partie beendet':'verbunden');
+   if(x.game.status==='finished')stopped=true;
+  }
+ }catch(e){fail(e)}finally{working=false}
+}
+async function start(){
+ try{
+  const x=await api();if(x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error('Keine berechtigte Flamingo-Sitzung.');
+  config=x.game;revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
+  if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
+  // All group changes stay in the authenticated lobby.
+  for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
+  if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
+  else{
+   restore(publicSnapshot(s),null,true);
+   const css=document.createElement('style');css.textContent='.turnDock,#decision,#roundPanel,#miniScene,#miniPrep,#shopScene,#duelScene,#eventScene,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
+   document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
+   if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(publicSnapshot(e.data.s),null);};
+   overview();
+  }
+  displayControls();if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:publicSnapshot(capture())});},120);
+ }catch(e){fail(e)}
+}
+start();
+})();

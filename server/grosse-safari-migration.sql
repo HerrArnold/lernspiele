@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS safari_party_games (id TEXT PRIMARY KEY,title TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('lobby','running','finished','cancelled')),revision INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,started_at TEXT,finished_at TEXT,config_json TEXT NOT NULL,state_json TEXT NOT NULL DEFAULT '{}');
+CREATE UNIQUE INDEX IF NOT EXISTS safari_party_one_open ON safari_party_games((1)) WHERE status IN ('lobby','running');
+CREATE TABLE IF NOT EXISTS safari_party_presence(game_id TEXT NOT NULL REFERENCES safari_party_games(id),user_id INTEGER NOT NULL REFERENCES users(id),last_seen INTEGER NOT NULL,PRIMARY KEY(game_id,user_id));
