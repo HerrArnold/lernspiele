@@ -1,6 +1,13 @@
 /* Network bridge for the original offline world, host-authoritative. */
 (()=>{
 'use strict';
+// Prevent browser selection and native image dragging inside the game map.
+const panStyle=document.createElement('style');
+panStyle.textContent='.viewer-wrap,.viewer-wrap *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}.viewer-wrap{touch-action:none;cursor:grab}.viewer-wrap:active{cursor:grabbing}.viewer-wrap img{ -webkit-user-drag:none }';
+document.head.append(panStyle);
+document.addEventListener('dragstart',e=>{if(e.target.closest?.('.viewer-wrap'))e.preventDefault()},true);
+document.addEventListener('selectstart',e=>{if(e.target.closest?.('.viewer-wrap'))e.preventDefault()},true);
+document.addEventListener('pointerdown',e=>{if(e.target.closest?.('.viewer-wrap')&&!e.target.closest('input,textarea,select,button,a')){const selection=window.getSelection();if(selection&&!selection.isCollapsed)selection.removeAllRanges()}},true);
 const params=new URLSearchParams(location.search),mode=params.get('mode'),id=params.get('id'),host=mode==='host';
 const test=params.get('env')==='test',scoped=test&&!host;
 const apiURL='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev'+(scoped?'/safari-party-beamer':'/safari-party-sync');
