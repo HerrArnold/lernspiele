@@ -40,10 +40,28 @@ function capture(){
  const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
  snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
 }
+// Separate classroom test preset, selected by persisted lobby title.
+const mathTitles=['Timons Rechen-Sprint','Pumbaas Rechen-Rausch','Zazus Tausender-Schatzsuche','Simbas Mathe-Finale'];
+let mathMode=false;
+function enableMathMode(){
+ if(mathMode)return;
+ mathMode=true;
+ const random=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ function question(r){
+  if(r===4)r=random(1,3);
+  let a,b,op,answer;
+  if(r===2){a=random(2,10);b=random(2,10);if(random(0,1)){answer=a*b;op='×'}else{answer=a;a=a*b;op=':'}}
+  else{const max=r===1?100:1000;a=random(10,max-10);if(random(0,1)){b=random(1,max-a);op='+';answer=a+b}else{b=random(1,a);op='−';answer=a-b}}
+  return {q:a+' '+op+' '+b+' = ?',a:String(answer)};
+ }
+ for(let i=0;i<4;i++){minigames[i]=mathTitles[i];miniDefs[i]={type:'Team',time:i===3?120:90,kind:'digital',rules:'Rechnet am Gruppen-Laptop. Eine richtige Antwort ergibt einen Punkt. Nach einem Fehler zwei Sekunden Pause.'};makers[i+1]=()=>question(i+1);}
+ const originalBegin=beginTurn;beginTurn=function(){if(game.round===4)game.last=true;return originalBegin()};
+ const originalBody=renderMiniBody;renderMiniBody=function(){if(!mathMode)return originalBody();const b=$('miniBody');b.replaceChildren(miniEl('p','Öffnet das Mathe-Minispiel auf den Gruppen-Laptops. Tragt die dort erreichten Punkte hier ein, bevor ihr das Ergebnis bestätigt.'));miniScoreInputs(b,'Richtige Antworten',120);};
+}
 function restore(s,counts,initial=false){
  if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
  activeTeam=Number.isInteger(s.activeTeam)?s.activeTeam:0;serial=s.serial||1;
- Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode||graph.initial_star,last:!!s.last,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
+ Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode||graph.initial_star,last:!!s.last||mathMode&&s.round===4,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
  for(const a of s.teams){const t=teams[a.id];Object.assign(t,{node:a.node,coins:a.coins,stars:a.stars,bag:(a.items||[]).map(x=>typeof x==='number'?{k:x,ready:serial}:x),openings:a.openings||0,laps:a.laps||0,steps:a.steps||0,red:a.red||0,shieldRound:a.shieldRound||0,childCount:counts?.[a.id]||3});}
  game.eligible=actor().bag.filter(x=>x.ready<=serial);tokenEl=actor().el;state.currentNode=actor().node;state.moving=false;
  if(state.gateOpen!==!!s.gateOpen||initial){state.gateOpen=!!s.gateOpen;updateGateVisual(state.gateOpen?1:0);}
@@ -135,7 +153,7 @@ async function tick(){
 async function start(){
  try{
   const x=await api();if(x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error('Keine berechtigte Flamingo-Sitzung.');
-  config=x.game;revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
+  config=x.game;if(String(config.title||'').startsWith('Mathe-Safari (4 Runden)')){if(config.animals.length!==4)throw Error('Der Mathe-Test benötigt genau vier Gruppen.');enableMathMode();}revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
   if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
   // All group changes stay in the authenticated lobby.
   for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
