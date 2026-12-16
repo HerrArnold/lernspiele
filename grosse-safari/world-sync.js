@@ -11,6 +11,7 @@ function block(message,reload=true){blocker.style.display='grid';notice.replaceC
 block('Spielstand wird geladen …',false);
 const remote=document.createElement('div');remote.style.cssText='position:fixed;left:10px;bottom:10px;z-index:250;max-width:min(420px,85vw);background:#fff1ca;color:#432b11;border:2px solid #be9550;border-radius:12px;padding:10px;font:14px system-ui;box-shadow:0 5px 18px #0004';remote.hidden=true;document.body.append(remote);
 const copy=x=>JSON.parse(JSON.stringify(x));
+let lastRollUndo=null,rollConfirming=false,hostLockRelease=null;
 // Explicit projection: no decisions, requests, checkpoints, account IDs or item inventories.
 function publicSnapshot(s){
  const out={};
@@ -108,6 +109,36 @@ function requestPanel(req){
  remote.replaceChildren();let p=document.createElement('p');p.textContent=teams[decision.team]?name(teams[decision.team])+': '+decision.options[req.option_index]:decision.options[req.option_index];remote.append(p);
  const b=document.createElement('button');b.textContent='Anfrage bestätigen';b.onclick=()=>{b.disabled=true;applyRequest?.(req.option_index);};const skip=document.createElement('button');skip.textContent='Nicht übernehmen';skip.onclick=()=>remote.hidden=true;remote.append(b,skip);remote.hidden=false;
 }
+const originalPlayRoll=playRoll;
+playRoll=async function(n){
+ if(!host||busy||game.phase!=='ready'||rollConfirming)return;
+ rollConfirming=true;
+ try{
+  const answer=prompt('Würfelwert kontrollieren (1–6). Du kannst ihn hier korrigieren:',String(n));
+  if(answer===null)return;
+  if(!/^[1-6]$/.test(answer.trim())){alert('Bitte eine Zahl von 1 bis 6 eingeben.');return;}
+  lastRollUndo=copy(capture());
+  delete lastRollUndo.decision;
+  await originalPlayRoll(Number(answer));
+ }finally{rollConfirming=false;}
+};
+async function abortParty(){
+ if(!confirm('Diese Partie wirklich abbrechen? Sie erscheint danach nicht im Archiv.'))return;
+ if(working){alert('Der Spielstand wird gerade gespeichert. Bitte erneut versuchen.');return;}
+ working=true;
+ try{
+  const base=apiURL.replace(/\/safari-party-sync$/,'/safari-party');
+  const headers={'X-Safari-Admin':token,'Content-Type':'application/json'};
+  const r=await fetch(base,{method:'POST',headers,body:JSON.stringify({action:'cancel',id,revision}),cache:'no-store'});
+  const x=await r.json();if(!r.ok)throw Error(x.error||'Abbruch fehlgeschlagen');
+  stopped=true;location.assign('../index.html');
+ }catch(e){alert(e.message)}finally{working=false}
+}
+function undoRoll(){
+ if(stopped||busy||working||rollConfirming||!lastRollUndo||game.phase!=='ready'||game.round!==lastRollUndo.round){alert('Nur der letzte abgeschlossene Würfelzug derselben Runde kann rückgängig gemacht werden.');return;}
+ if(!confirm('Letzten Würfelzug samt Münzen, Sternen, Items und Positionen rückgängig machen?'))return;
+ const snap=lastRollUndo;lastRollUndo=null;clearDecision();restore(snap,config.counts);lastSent='';lastSave='';showTurn('Würfelzug rückgängig gemacht',name(actor())+' ist wieder dran');tick();
+}
 function displayControls(){
  const button=document.createElement('button');
  button.style.cssText='position:fixed;bottom:10px;right:10px;z-index:10001;padding:10px 15px;font:600 14px system-ui;border-radius:9px;cursor:pointer';
@@ -122,6 +153,7 @@ function displayControls(){
  document.querySelectorAll('button,input,select,textarea,a[href]').forEach(e=>{e.tabIndex=-1;if('disabled' in e)e.disabled=true;});
  }
  document.body.append(button);
+ if(host){const controls=document.createElement('div');controls.style.cssText='position:fixed;bottom:55px;right:10px;z-index:10001;display:flex;gap:8px';for(const [label,fn] of [['Letzten Wurf zurücknehmen',undoRoll],['Partie abbrechen',abortParty]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:9px;border-radius:8px;font:600 13px system-ui';b.onclick=fn;controls.append(b)}document.body.append(controls);}
 }
 function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
 async function tick(){
@@ -152,6 +184,7 @@ async function tick(){
 }
 async function start(){
  try{
+  if(host&&navigator.locks){const acquired=await new Promise(resolve=>{navigator.locks.request('gs-host:'+id,{ifAvailable:true},lock=>{if(!lock){resolve(false);return;}resolve(true);return new Promise(release=>{hostLockRelease=release;});}).catch(()=>resolve(false));});if(!acquired){block('Diese Partie ist bereits in einer anderen Spielleiteransicht geöffnet. Schliesse diese oder öffne die Beameransicht.');return;}}
   const x=await api();if(x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error('Keine berechtigte Flamingo-Sitzung.');
   config=x.game;if(String(config.title||'').startsWith('Mathe-Safari (4 Runden)')){if(config.animals.length!==4)throw Error('Der Mathe-Test benötigt genau vier Gruppen.');enableMathMode();}revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
   if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
