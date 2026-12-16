@@ -50,7 +50,7 @@ function enableMathMode(){
  function question(r){
   if(r===4)r=random(1,3);
   let a,b,op,answer;
-  if(r===2){a=random(2,10);b=random(2,10);if(random(0,1)){answer=a*b;op='×'}else{answer=a;a=a*b;op=':'}}
+  if(r===2){a=random(2,10);b=random(2,10);answer=a*b;op='×'}
   else{const max=r===1?100:1000;a=random(10,max-10);if(random(0,1)){b=random(1,max-a);op='+';answer=a+b}else{b=random(1,a);op='−';answer=a-b}}
   return {q:a+' '+op+' '+b+' = ?',a:String(answer)};
  }
