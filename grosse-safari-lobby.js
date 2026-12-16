@@ -4,7 +4,7 @@ const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)
 function mount(root,role,options={}){
  const archiveOnly=options.archiveOnly===true;
  const teacher=role==='cloudflare-admin',child=role==='cloudflare-child';let data=null,draft=null,dirty=false,busy=false,joined='',lastPresence=0,timer=null,renderKey='',stopped=false;
- root.replaceChildren();root.classList.add('gs-lobby');
+ root.replaceChildren();root.classList.add('gs-lobby');if(teacher)root.classList.add('gs-teacher');
  const title=el('h2',archiveOnly?'Safari-Abenteuer':'Spiel: Die grosse Safari'),intro=el('p',archiveOnly?'Hier findest du die Ergebnisse unserer vergangenen Safari-Abenteuer.':teacher?'Bereite das gemeinsame Abenteuer vor.':'Willkommen beim gemeinsamen Safari-Abenteuer!'),status=el('p','Verbindung wird geprüft …','gs-status'),body=el('div',undefined,'gs-body');
  status.setAttribute('role','status');root.append(title,intro,status,body);
  if(!teacher&&!child){status.textContent='Bitte zuerst mit deinem Tierkonto oder als Flamingo anmelden.';return;}
@@ -35,7 +35,7 @@ function mount(root,role,options={}){
   if(teacher&&g?.status==='lobby'&&(!draft||(!dirty&&draft.revision!==g.revision)))draft={id:g.id,revision:g.revision,animals:g.animals.slice(),members:{...g.members}};
   if(dirty&&!force){status.textContent='Ungespeicherte Änderungen';return}
   const key=JSON.stringify([g,data.history,data.roster,joined,draft,data.sync]);
-  if(!force&&key===renderKey)return;renderKey=key;body.replaceChildren();
+  if(!force&&key===renderKey)return;renderKey=key;const openItems=[...body.querySelectorAll('.gs-slot details')].map(e=>e.open);body.replaceChildren();
   if(!archiveOnly){
   const card=el('section',undefined,'gs-card');body.append(card);
   if(!g){card.append(el('h3','Aktuell keine offene Partie'));
@@ -45,7 +45,7 @@ function mount(root,role,options={}){
    card.append(el('h3',g.title),el('p',g.status==='lobby'?'Lobby offen – Gruppen werden vorbereitet.':'Partie gestartet · Runde '+(g.round||1)));
    if(teacher&&g.status==='lobby'){
     const edit=()=>{dirty=true;render(true);updateStatus('Ungespeicherte Änderungen')};
-    const mathMode=String(g.title||'').startsWith('Mathe-Safari (4 Runden)');if(mathMode){while(draft.animals.length<4)draft.animals.push(animals.find(a=>!draft.animals.includes(a)));draft.animals.length=4;for(const id of Object.keys(draft.members))if(draft.members[id]>=4)delete draft.members[id];}const count=el('label','Anzahl Gruppen ');count.append(select((mathMode?[4]:[4,5,6,7,8]).map(n=>[n,n]),draft.animals.length,v=>{const n=+v;while(draft.animals.length<n)draft.animals.push(animals.find(a=>!draft.animals.includes(a)));draft.animals.length=n;for(const id of Object.keys(draft.members))if(draft.members[id]>=n)delete draft.members[id];edit()}));card.append(count);
+    const mathMode=String(g.title||'').startsWith('Mathe-Safari (4 Runden)');if(mathMode&&draft.animals.length!==4){while(draft.animals.length<4)draft.animals.push(animals.find(a=>!draft.animals.includes(a)));draft.animals.length=4;for(const id of Object.keys(draft.members))if(draft.members[id]>=4)delete draft.members[id];}const count=el('label','Anzahl Gruppen ');count.append(select((mathMode?[4]:[4,5,6,7,8]).map(n=>[n,n]),draft.animals.length,v=>{const n=+v;while(draft.animals.length<n)draft.animals.push(animals.find(a=>!draft.animals.includes(a)));draft.animals.length=n;for(const id of Object.keys(draft.members))if(draft.members[id]>=n)delete draft.members[id];edit()}));card.append(count);
     const grid=el('div',undefined,'gs-team-grid');card.append(grid);
     draft.animals.forEach((animal,i)=>{const t=el('div',undefined,'gs-team');t.append(el('strong','Gruppe '+(i+1)),select(animals.filter(a=>a===animal||!draft.animals.includes(a)).map(a=>[a,a]),animal,v=>{draft.animals[i]=v;edit()}));const ms=(data.roster||[]).filter(u=>draft.members[u.id]===i);t.append(el('p',ms.length?ms.map(u=>u.username).join(', '):'Noch kein Tierkonto'));grid.append(t)});
     card.append(el('h3','Tierkonten zuteilen'));
@@ -55,13 +55,14 @@ function mount(root,role,options={}){
     const payload=actionName=>({action:actionName,id:draft.id,revision:draft.revision,animals:draft.animals,members:draft.members});
     button('Gruppenzuteilung speichern',()=>action(payload('save')),card);
     button('Änderungen verwerfen / neu laden',()=>{dirty=false;draft=null;renderKey='';poll()},card);
+    const missing=draft.animals.filter((_,i)=>!Object.values(draft.members).includes(i));if(missing.length)card.append(el('p','Noch ohne Tierkonto: '+missing.join(', '),'gs-start-hint'));
     button('Partie starten',()=>{if(confirm('Gruppenzuteilung festschreiben und Partie starten?'))action(payload('start'))},card,draft.animals.some((_,i)=>!Object.values(draft.members).includes(i)));
    }else if(teacher){
     const grid=el('div',undefined,'gs-team-grid');card.append(grid);
     (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
     card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Entwicklungsstand: Minispiele werden noch lokal durch den Flamingo gesteuert.'));
     const testBackend=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'')==='https://lernsafari-api-test-v34.ergohd02.workers.dev';
-    const url=mode=>'grosse-safari/world.html?v=20261216-math1&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
+    const url=mode=>'grosse-safari/world.html?v=20261216-board3&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
     button('Spielleitung in diesem Tab öffnen',()=>location.assign(url('host')),card);
     button('Beameransicht in neuem Tab öffnen',()=>{if(!window.open(url('beamer'),'gs-beamer-'+g.id))updateStatus('Bitte Pop-ups für diese Seite erlauben.');},card);
    }else if(g.status==='lobby'){
@@ -70,20 +71,24 @@ function mount(root,role,options={}){
    }else if(g.own===null)card.append(el('p','Du nimmst an dieser Partie nicht teil.'));
    else{
     const synced=data.sync?.state,t=synced?.team||g.team;
-    card.append(el('h3','Deine Gruppe: '+g.animals[g.own]),el('p','Runde '+(synced?.round||g.round||1)+(synced?.last?' · Letzte Runde':'')),el('p','Sterne: '+(t?.stars??0)+' · Münzen: '+(t?.coins??10)),el('p','Position: '+(t?.node||'Start')));
-    const itemNames=['Rafikis Zauberstab','Rafikis Schutzblatt','Rafikis Kuddelmuddel-Zauber','Rafikis Zauberschlüssel','Pumbaas Turbo-Made','Timons Würfel-Wahnsinn','Pumbaas Goldkäfer','Timons Münz-Angel','Mufasas Sternensegen','Mufasas Sternenreise'];
-    const bag=(t?.items||[]).map(i=>itemNames[typeof i==='number'?i:i.k]||'Item');
-    card.append(el('h3','Deine Item-Tasche'),el('p',bag.length?bag.join(' · '):'Noch keine Items'),el('p','Freie Plätze: '+Math.max(0,3-bag.length)),el('p',synced?.activeTeam===g.own?'Ihr seid an der Reihe!':'Die anderen Gruppen sind dran.'));
-    if(synced?.scene){const scene=el('div',undefined,'gs-team');scene.append(el('strong',synced.scene.title),el('p',synced.scene.description));card.append(scene);}else if(synced?.banner)card.append(el('p',synced.banner));
-    if(String(g.title||'').startsWith('Mathe-Safari (4 Runden)')&&synced?.phase==='minigame'&&synced.round>=1&&synced.round<=4){button('Mathe-Minispiel öffnen',()=>window.open('grosse-safari/math-test.html?round='+encodeURIComponent(synced.round)+'&team='+encodeURIComponent(g.own+1),'gs-math-'+g.id+'-'+synced.round),card);}
-    const d=synced?.decision;
-    if(d){card.append(el('h3',d.title));const r=data.sync.request;if(r)card.append(el('p','Anfrage gesendet: '+d.options[r.option_index]+' – der Flamingo bestätigt.'));else d.options.forEach((label,i)=>button(label,async()=>{if(busy)return;busy=true;try{const x=await api({action:'request',id:g.id,decision:d.id,option:i},'/safari-party-sync');data.sync=x.game;renderKey='';render();updateStatus('Anfrage gesendet.');}catch(e){updateStatus(e.message)}finally{busy=false}},card));}
-    else card.append(el('p',synced?.phase==='minigame'?'Minispiel: Warte auf die Anweisung der Spielleitung.':'Warte auf den nächsten Spielzug oder eine Entscheidung.'));
+    card.classList.add('gs-player');card.replaceChildren();
+    const round=el('div','RUNDE '+(synced?.round||g.round||1)+(synced?.last?' · LETZTE RUNDE':''),'gs-round');card.append(round);
+    const hero=el('div',undefined,'gs-hero');const portrait=el('img');portrait.alt=g.animals[g.own];portrait.dataset.gsAnimal=g.animals[g.own];hero.append(portrait,el('span','GRUPPE '+(g.own+1)),el('h3',g.animals[g.own]));card.append(hero);
+    const stats=el('div',undefined,'gs-stats');for(const [icon,value,label] of [['★',t?.stars??0,'Sterne'],['🪙',t?.coins??10,'Münzen'],['📍',t?.node||'Start','Position']]){const tile=el('div');tile.append(el('span',icon,'gs-stat-icon'),el('strong',String(value)),el('small',label));stats.append(tile)}card.append(stats);
+    const bag=t?.items||[];card.append(el('h3','Eure Item-Tasche · '+bag.length+'/3'));const slots=el('div',undefined,'gs-slots');
+    for(let i=0;i<3;i++){const slot=el('div',undefined,'gs-slot');if(bag[i]!==undefined){const k=typeof bag[i]==='number'?bag[i]:bag[i].k;const img=el('img');img.dataset.gsItem=String(k);img.alt='';const info=el('details');info.open=!!openItems[i];const summary=el('summary','Item');summary.dataset.gsItemName=String(k);const desc=el('p');desc.dataset.gsItemDesc=String(k);info.append(summary,desc);slot.append(img,info)}else slot.append(el('strong','＋'),el('small','Freier Platz'));slots.append(slot)}card.append(slots);
+    const active=synced?.activeTeam===g.own;const panel=el('section',undefined,'gs-action '+(active?'gs-active':'gs-wait'));const scene=synced?.scene,d=synced?.decision;
+    panel.append(el('h3',scene?.title||d?.title||(active?'Ihr seid an der Reihe!':'Wartet kurz')));
+    if(scene){const art=el('img');art.alt='';if(scene.kind==='shop'){const merchants=el('div',undefined,'gs-merchants');const magic=scene.title.includes('Rafiki');art.dataset.gsMerchant=magic?'Rafiki':'Timon';merchants.append(art);if(!magic){const pumbaa=el('img');pumbaa.alt='';pumbaa.dataset.gsMerchant='Pumbaa';merchants.append(pumbaa)}panel.append(merchants)}else{art.dataset.gsScene=scene.title;panel.append(art)}panel.append(el('p',scene.description))}else if(d?.title==='Ein Stern wartet auf euch!'){const star=el('img');star.alt='';star.dataset.gsScene=d.title;panel.append(star)}else if(!d)panel.append(el('p',synced?.phase==='minigame'?'Macht euch bereit!':active?'Würfelt mit dem grossen Würfel.':'Eine andere Gruppe ist dran.'));
+    if(d){const r=data.sync?.request;if(r)panel.append(el('p','Ausgewählt: '+d.options[r.option_index]+' · Flamingo bestätigt.'));else d.options.forEach((label,i)=>{const choice=button(label,async()=>{if(busy)return;busy=true;try{const x=await api({action:'request',id:g.id,decision:d.id,option:i},'/safari-party-sync');data.sync=x.game;renderKey='';render();updateStatus('Anfrage gesendet.');}catch(e){updateStatus(e.message)}finally{busy=false}},panel);choice.dataset.gsChoice=label;});}card.append(panel);if(String(g.title||'').startsWith('Mathe-Safari (4 Runden)')&&synced?.phase==='minigame'&&synced.round>=1&&synced.round<=4){button('Mathe-Minispiel öffnen',()=>window.open('grosse-safari/math-test.html?round='+encodeURIComponent(synced.round)+'&team='+encodeURIComponent(g.own+1),'gs-math-'+g.id+'-'+synced.round),card);}
+    if(scene?.kind==='shop'){const stock=(scene.title.includes('Rafiki')?[0,1,2,3]:[4,5,6,7]).filter(k=>k!==3||!synced.gateOpen||!synced.bridgeOpen);const goods=el('div',undefined,'gs-slots gs-shop-stock');for(const k of stock){const tile=el('div',undefined,'gs-slot');const image=el('img');image.dataset.gsItem=String(k);image.alt='';const label=el('strong');label.dataset.gsItemName=String(k);const desc=el('small');desc.dataset.gsItemDesc=String(k);const price=window.GrosseSafariArt?.prices[k];tile.append(image,label,el('b',price===undefined?'':'🪙 '+price),desc);if(price!==undefined&&t?.coins<price){tile.classList.add('gs-unaffordable');tile.append(el('small','Zu wenig Münzen'))}goods.append(tile)}card.append(goods);}
+    window.GrosseSafariArt?.hydrate(card);
     if(joined!==g.id)button('Wieder verbinden',()=>action({action:'join',id:g.id}),card)
    }
    if(teacher)button('Partie abbrechen',()=>{if(confirm('Diese Partie wirklich abbrechen?'))action({action:'cancel',id:g.id,revision:g.revision})},card);
   }
   }
+  if(!archiveOnly)return;
   const history=el('section',undefined,'gs-card');history.append(el('h3','Vergangene Abenteuer'));body.append(history);
   if(!(data.history||[]).length)history.append(el('p','Noch keine abgeschlossene Partie.'));
   for(const h of data.history||[]){const section=el('div',undefined,'gs-team');section.append(el('strong',h.title),el('p',h.finishedAt?new Date(h.finishedAt).toLocaleDateString('de-CH'):''));for(const t of h.results||[])section.append(el('p',t.rank+'. '+t.animal+' – '+t.stars+' Sterne'));history.append(section)}
