@@ -17,6 +17,6 @@ const token=sessionStorage.getItem(scoped?key:'lernsafari-admin-token-v2');if(!t
 const res=await fetch(base+(scoped?'/safari-party-beamer':'/safari-party-sync')+'?id='+encodeURIComponent(id),{headers:scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token},cache:'no-store'}),x=await res.json();if(!res.ok||x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error(x.error||'Diese Partie ist nicht aktiv.');
 let parts=[];for(let k=0;k<18;k+=6){const block=await Promise.all(Array.from({length:6},(_,i)=>fetch('world8/part'+String(k+i).padStart(2,'0')+'.txt').then(r=>{if(!r.ok)throw Error('Ein Landschaftsteil fehlt.');return r.text()})));parts.push(...block);document.getElementById('load').textContent='Die Savanne wird geladen … '+parts.length+'/18';}
 const html=parts.join('');if(html.length!==12812458||!html.includes('resetGame();beginTurn();overview();')||!html.endsWith('</html>'))throw Error('Die Spielwelt ist unvollständig.');
-const bridge='<script src="world-sync.js?v=20261217-school2"><'+'/script>';document.open();document.write(html.replace('</body>',bridge+'</body>'));document.close();
+const bridge='<script src="world-sync.js?v=20261217-schoolphotos3"><'+'/script>';document.open();document.write(html.replace('</body>',bridge+'</body>'));document.close();
 }catch(e){document.getElementById('load').textContent=e.message;}})();
 </script></body></html>
