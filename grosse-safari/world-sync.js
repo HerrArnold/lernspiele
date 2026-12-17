@@ -112,6 +112,10 @@ setInterval(()=>{if(!config||stopped)return;const t=actor(),n=nodeById[game.star
 const eventBorderStyle=document.createElement('style');
 eventBorderStyle.textContent='#eventScene[data-tone="green"] .eventCard,#gs-public-scene .gs-screen-card[data-tone="green"]{border:4px solid #45ce55!important;box-shadow:0 0 24px #35b94a80!important}#eventScene[data-tone="bad"] .eventCard,#gs-public-scene .gs-screen-card[data-tone="bad"]{border:4px solid #ef4141!important;box-shadow:0 0 24px #e9323280!important}';
 document.head.append(eventBorderStyle);
+// Reuse the existing LernSafari Wikimedia bird photo catalogue.
+const gsBirdFiles={"Saatkrähe":"Corvus frugilegus.jpg","Kolkrabe":"Corvus corax.jpg","Alpendohle":"Pyrrhocorax graculus.jpg","Alpenkrähe":"Red-billed Chough (Pyrrhocorax pyrrhocorax).jpg","Nebelkrähe":"Corvus cornix - Hooded crow.jpg","Dohle":"Corvus.Monedula.jpg","Tannenhäher":"Nucifraga caryocatactes Davos 1.jpg","Eichelhäher":"Garrulusglandarius.jpg","Elster":"Common magpie (Pica pica).jpg","Rabenkrähe":"Corvus-corone.jpg"};
+const gsBirdRender=renderMarket;
+renderMarket=function(b){for(const [name,file] of Object.entries(gsBirdFiles)){if(!miniBirdPhotos[name])miniBirdPhotos[name]='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=640'}gsBirdRender(b);if(!mini.birdSetup){const tiles=b.querySelectorAll('.mini-birds > div');tiles.forEach((tile,i)=>{const n=mini.birdList[i],im=tile.querySelector('img');if(!im)return;im.referrerPolicy='no-referrer';im.onerror=()=>{im.onerror=null;im.hidden=true;tile.append(miniEl('p','Foto konnte nicht geladen werden. Bitte Foto zuordnen.'))};if(mini.birdAnswers&&gsBirdFiles[n]){const link=document.createElement('a');link.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(gsBirdFiles[n]);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Bildquelle / Lizenz';tile.append(link)}})}};
 const originalChoose=choose;
 choose=function(title,desc,options){
  const promise=originalChoose(title,desc,options);
