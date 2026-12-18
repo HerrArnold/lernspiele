@@ -47,6 +47,8 @@ function publicScene(){
 
 // Same-browser projector: explicit public windows only; never transmit the teacher's mini body.
 const gsProjectIds=['eventScene','duelScene','shopScene','decision'];
+const gsItemFX=itemFX;itemFX=function(k,t){gsItemFX(k,t);if(host&&channel)channel.postMessage({id,fx:{k,team:t?.id}})};
+for(const which of ['gate','bridge']){const original=which==='gate'?animateGate:animateBridge;const wrapped=function(open){if(host&&channel)channel.postMessage({id,opening:{which,open:!!open}});return original(open)};if(which==='gate')animateGate=wrapped;else animateBridge=wrapped;}
 let gsProjectLast=0,gsProjectSignature='',gsProjectReceived='';
 function gsProjectFrame(){
  const windows=[];
@@ -57,6 +59,13 @@ function gsProjectFrame(){
  windows.push({key,html:clone.innerHTML,cls:el.className,tone:el.dataset.tone||''});
  }
  const m=game.phase==='minigame'&&mini&&!mini.paid?{title:minigames[game.round-1],rules:mini.def.rules,clock:$('miniClock')?.textContent||''}:null;
+ if(m){m.type=$('miniType').textContent;m.round=game.round;m.kind=mini.def.kind;
+ const b=document.createElement('div');
+ if(['missing','market','tower'].includes(m.kind)&&!(m.kind==='market'&&mini.birdSetup)){const source=$('miniBody').cloneNode(true);source.querySelectorAll('button,input,select,textarea,form,a,audio,video,.mini-prompt,.mini-scoregrid,.mini-checkscore').forEach(e=>e.remove());b.append(...source.childNodes);}
+ else if(m.kind==='report'){b.append(miniEl('h3','Hörverständnis'),miniEl('p','Hört aufmerksam zu. Beantwortet danach die Fragen.'));if(mini.reportAnswers)for(const [q,a] of reportQA)b.append(miniEl('p',q+' — '+a));}
+ else if(m.kind==='feelings'||m.kind==='music'){const t=teams[mini.step%teams.length];b.append(miniEl('h3',(m.kind==='music'?'Lied ':'Karte ')+(mini.step+1)+' · '+name(t)),miniEl('p',m.kind==='music'?'Hört zu und ratet das Lied.':'Schaut zu und ratet das Gefühl.'));}
+ else b.append(miniEl('p','Achtet auf die Spielleitung.'));m.html=b.innerHTML;
+ m.scores=teams.map(t=>({name:name(t),score:m.kind==='teacher'?mini.teams[t.id].alive:mini.teams[t.id].score}));}
  return {windows,mini:m};
 }
 function gsProjectApply(frame){
@@ -68,7 +77,7 @@ function gsProjectApply(frame){
  for(const e of doc.body.querySelectorAll('*'))for(const at of [...e.attributes]){if(/^on/i.test(at.name)||['srcdoc','href','action','formaction'].includes(at.name)||at.name==='src'&&!/^(data:image\/|https:\/\/|\.\.?\/|[\w-]+\/)/i.test(at.value))e.removeAttribute(at.name)}
  el.replaceChildren(...doc.body.childNodes);el.className=w.cls;el.dataset.tone=w.tone;el.inert=true;
  }
- const m=$('miniScene');if(m){m.hidden=!frame.mini;if(frame.mini){const b=$('miniBody');b.replaceChildren(miniEl('h2',frame.mini.title),miniEl('p',frame.mini.rules||''),miniEl('p','Achtet auf die Spielleitung.'));$('miniClock').textContent=frame.mini.clock;m.inert=true;}}
+ const m=$('miniScene');if(m){m.hidden=!frame.mini;if(frame.mini){const x=frame.mini,b=$('miniBody');$('miniTitle').textContent=x.title;$('miniType').textContent=x.type||'';$('miniRules').textContent=x.rules||'';$('miniClock').textContent=x.clock;m.dataset.round=x.round;m.style.setProperty('--mini-accent',miniAccent[x.round-1]);const doc=new DOMParser().parseFromString(x.html||'','text/html');doc.querySelectorAll('script,iframe,object,embed,form,input,textarea,select,link,meta,style,audio,video').forEach(e=>e.remove());for(const e of doc.body.querySelectorAll('*'))for(const at of [...e.attributes])if(/^on/i.test(at.name)||['srcdoc','href','action','formaction'].includes(at.name))e.removeAttribute(at.name);b.replaceChildren(...doc.body.childNodes);const scores=miniEl('div','','mini-scoregrid');for(const t of x.scores||[])scores.append(miniEl('div',t.name+' · '+t.score+(x.kind==='teacher'?' im Spiel':' P')));b.append(scores);m.inert=true;}}
  publicPanel.hidden=true;
 }
 function gsProjectSend(){if(!host||stopped||!config||!channel)return;const frame=gsProjectFrame(),sig=JSON.stringify(frame);if(sig!==gsProjectSignature){gsProjectSignature=sig;channel.postMessage({id,project:frame})}}
@@ -270,9 +279,9 @@ async function start(){
   if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
    restore(publicSnapshot(s),null,true);
-   const css=document.createElement('style');css.textContent='.turnDock,#roundPanel,#miniPrep,#miniStart,#miniPause,#miniChilds,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
+   const css=document.createElement('style');css.textContent='.turnDock,#roundPanel,#miniPrep,#miniStart,#miniPause,#miniFinish,#miniPrint,#miniChilds,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
    document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
-   if(channel)channel.onmessage=e=>{if(e.data?.id!==id||stopped)return;if(e.data.project)gsProjectApply(e.data.project);if(e.data.s)restore(publicSnapshot(e.data.s),null);};
+   if(channel)channel.onmessage=e=>{if(e.data?.id!==id||stopped)return;if(e.data.project)gsProjectApply(e.data.project);if(e.data.fx&&Number.isInteger(e.data.fx.k)&&e.data.fx.k>=0&&e.data.fx.k<10)gsItemFX(e.data.fx.k,teams[e.data.fx.team]);if(e.data.opening){const o=e.data.opening;if(o.which==='gate')animateGate(o.open);else if(o.which==='bridge')animateBridge(o.open);}if(e.data.s)restore(publicSnapshot(e.data.s),null);};
    overview();
   }
   displayControls();if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel){setInterval(gsProjectSend,180);setInterval(()=>{gsProjectSignature='';gsProjectSend()},2000);}if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:publicSnapshot(capture())});},120);
