@@ -13,3 +13,4 @@ jobs:
       - run: node --test tests/grosse-safari/http.test.mjs
       - run: node --test tests/grosse-safari/beamer.test.mjs
       - run: node --test tests/grosse-safari/player-rank.test.mjs
+      - run: node --test tests/grosse-safari/blank-paper.test.mjs

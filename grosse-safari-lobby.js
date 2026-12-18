@@ -62,7 +62,7 @@ function mount(root,role,options={}){
     (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
     card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Die digitalen Minispiele starten zentral und erscheinen auf den Gruppen-Laptops.'));
     const testBackend=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'')==='https://lernsafari-api-test-v34.ergohd02.workers.dev';
-    const url=mode=>'grosse-safari/world.html?v=20261218-digital2&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
+    const url=mode=>'grosse-safari/world.html?v=20261218-paper1&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
     button('Spielleitung in diesem Tab öffnen',()=>location.assign(url('host')),card);
     button('Beameransicht in neuem Tab öffnen',()=>{if(!window.open(url('beamer'),'gs-beamer-'+g.id))updateStatus('Bitte Pop-ups für diese Seite erlauben.');},card);
    }else if(g.status==='lobby'){

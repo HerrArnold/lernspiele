@@ -101,8 +101,8 @@ function gsProjectFrame(){
  if(m){m.type=$('miniType').textContent;m.round=game.round;m.kind=mini.def.kind;
  const b=document.createElement('div');
  if(['missing','market','tower'].includes(m.kind)&&!(m.kind==='market'&&mini.birdSetup)){const source=$('miniBody').cloneNode(true);source.querySelectorAll('button,input,select,textarea,form,a,audio,video,.mini-prompt,.mini-scoregrid,.mini-checkscore').forEach(e=>e.remove());b.append(...source.childNodes);}
- else if(m.kind==='report'){b.append(miniEl('h3','Hörverständnis'),miniEl('p','Hört aufmerksam zu. Beantwortet danach die Fragen.'));if(mini.reportAnswers)for(const [q,a] of reportQA)b.append(miniEl('p',q+' — '+a));}
- else if(m.kind==='feelings'||m.kind==='music'){const t=teams[mini.step%teams.length];b.append(miniEl('h3',(m.kind==='music'?'Lied ':'Karte ')+(mini.step+1)+' · '+name(t)),miniEl('p',m.kind==='music'?'Hört zu und ratet das Lied.':'Schaut zu und ratet das Gefühl.'));}
+ else if(m.kind==='report'){b.append(miniEl('h3','Hörverständnis'));if(mini.reportQuestions)gsPaperReportQuestions(b,mini.reportAnswers===true);else b.append(miniEl('p','Hört aufmerksam zu. Die Fragen erscheinen anschliessend.'));}
+ else if(m.kind==='feelings'||m.kind==='music'){const t=teams[mini.step%teams.length];b.append(miniEl('h3',(m.kind==='music'?'Lied ':'Karte ')+(mini.step+1)+' · '+name(t)),miniEl('p',m.kind==='music'?'Hört zu und ratet das Lied.':'Schaut zu und notiert das Gefühl auf eurem Blatt.'));}
  else b.append(miniEl('p','Achtet auf die Spielleitung.'));m.html=b.innerHTML;
  m.scores=teams.map(t=>({name:name(t),score:m.kind==='teacher'?mini.teams[t.id].alive:mini.teams[t.id].score}));}
  return {windows,mini:m};
@@ -192,7 +192,7 @@ document.head.append(eventBorderStyle);
 // Reuse the existing LernSafari Wikimedia bird photo catalogue.
 const gsBirdFiles={"Saatkrähe":"Corvus frugilegus.jpg","Kolkrabe":"Corvus corax.jpg","Alpendohle":"Pyrrhocorax graculus.jpg","Alpenkrähe":"Red-billed Chough (Pyrrhocorax pyrrhocorax).jpg","Nebelkrähe":"Corvus cornix - Hooded crow.jpg","Dohle":"Corvus.Monedula.jpg","Tannenhäher":"Nucifraga caryocatactes Davos 1.jpg","Eichelhäher":"Garrulusglandarius.jpg","Elster":"Common magpie (Pica pica).jpg","Rabenkrähe":"Corvus-corone.jpg"};
 const gsBirdRender=renderMarket;
-renderMarket=function(b){for(const [name,file] of Object.entries(gsBirdFiles)){if(!miniBirdPhotos[name]||miniBirdPhotos[name]===birdIllustrations[name])miniBirdPhotos[name]='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=640'}gsBirdRender(b);if(!mini.birdSetup){const tiles=b.querySelectorAll('.mini-birds > div');tiles.forEach((tile,i)=>{const n=mini.birdList[i],im=tile.querySelector('img');if(!im)return;im.referrerPolicy='no-referrer';im.onerror=()=>{im.onerror=null;im.hidden=true;tile.append(miniEl('p','Foto konnte nicht geladen werden. Bitte Foto zuordnen.'))};if(mini.birdAnswers&&gsBirdFiles[n]){const link=document.createElement('a');link.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(gsBirdFiles[n]);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Bildquelle / Lizenz';tile.append(link)}})}};
+renderMarket=function(b){for(const [name,file] of Object.entries(gsBirdFiles)){if(!miniBirdPhotos[name]||miniBirdPhotos[name]===birdIllustrations[name])miniBirdPhotos[name]='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=640'}gsBirdRender(b);if(!mini.birdSetup){const tiles=b.querySelectorAll('.mini-birds > div');tiles.forEach((tile,i)=>{const n=mini.birdList[i],im=tile.querySelector('img');if(!im)return;im.referrerPolicy='no-referrer';im.onerror=()=>{im.onerror=null;if(birdIllustrations[n]){im.src=birdIllustrations[n];tile.append(miniEl('small','Bestimmungsbild (Bildersatz)'))}else{im.hidden=true;tile.append(miniEl('p','Foto konnte nicht geladen werden. Bitte Foto zuordnen.'))}};if(mini.birdAnswers&&gsBirdFiles[n]){const link=document.createElement('a');link.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(gsBirdFiles[n]);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Bildquelle / Lizenz';tile.append(link)}})}};
 // Original in-house vector artwork, no external assets or third-party licences.
 schoolShapes.splice(0,schoolShapes.length,...["<path d=\"M20 75 68 20 82 33 34 88 15 91Z\" fill=\"#edbc43\"/><path d=\"M20 75 34 88 15 91Z\" fill=\"#e8c39b\"/><path d=\"m15 91 4-11 7 8Z\" fill=\"#333\"/><path d=\"m68 20 7-8q4-4 8 0l8 7q4 4 0 8l-9 6Z\" fill=\"#dc8490\"/><path d=\"m25 76 48-53\" stroke=\"#ffe29b\" stroke-width=\"3\"/>","<path d=\"m20 78 49-54 12 11-49 54-15 5Z\" fill=\"#368fcb\"/><path d=\"m20 78 12 11-15 5Z\" fill=\"#555\"/><path d=\"m65 28 14-16 14 13-14 16Z\" fill=\"#225783\"/><path d=\"m81 36 9-10-3-3-17 19\" fill=\"none\" stroke=\"#b9dcec\" stroke-width=\"4\"/>","<rect x=\"7\" y=\"35\" width=\"86\" height=\"29\" rx=\"4\" fill=\"#e4b954\"/><path d=\"M15 36v12m8-12v8m8-8v12m8-12v8m8-8v12m8-12v8m8-8v12m8-12v8m8-8v12m8-12v8\" stroke=\"#6e4e24\" stroke-width=\"2\"/><path d=\"M12 59h75\" stroke=\"#f9dd94\" stroke-width=\"3\"/>","<path d=\"M34 63 73 11 55 55 26 11 66 63\" fill=\"#c4cbd0\"/><circle cx=\"50\" cy=\"54\" r=\"4\" fill=\"#66747f\"/><ellipse cx=\"27\" cy=\"76\" rx=\"14\" ry=\"16\" fill=\"#e06b54\"/><ellipse cx=\"73\" cy=\"76\" rx=\"14\" ry=\"16\" fill=\"#e06b54\"/><ellipse cx=\"27\" cy=\"76\" rx=\"7\" ry=\"9\" fill=\"white\"/><ellipse cx=\"73\" cy=\"76\" rx=\"7\" ry=\"9\" fill=\"white\"/>","<rect x=\"19\" y=\"12\" width=\"64\" height=\"76\" rx=\"5\" fill=\"#bb634b\"/><path d=\"M25 75h53v12H25q-10-6 0-12\" fill=\"#fff3d7\"/><path d=\"M30 14v60\" stroke=\"#884333\" stroke-width=\"4\"/><rect x=\"40\" y=\"31\" width=\"32\" height=\"22\" rx=\"3\" fill=\"#f7dfab\"/><path d=\"M45 39h22m-22 6h17\" stroke=\"#b38b52\" stroke-width=\"2\"/>","<rect x=\"8\" y=\"31\" width=\"84\" height=\"43\" rx=\"17\" fill=\"#9b75c4\"/><path d=\"M11 45h77\" stroke=\"#f4d597\" stroke-width=\"4\"/><path d=\"M14 49h72\" stroke=\"#644187\" stroke-width=\"2\" stroke-dasharray=\"3 2\"/><rect x=\"65\" y=\"41\" width=\"10\" height=\"13\" rx=\"3\" fill=\"#e2b64d\"/>","<rect x=\"6\" y=\"13\" width=\"88\" height=\"69\" rx=\"3\" fill=\"#ae7747\"/><rect x=\"12\" y=\"19\" width=\"76\" height=\"56\" rx=\"2\" fill=\"#31544b\"/><path d=\"M7 83h86\" stroke=\"#754825\" stroke-width=\"5\"/><path d=\"M25 77h15m10 0h7\" stroke=\"#faf6df\" stroke-width=\"4\"/>","<g transform=\"rotate(-20 50 50)\"><rect x=\"15\" y=\"30\" width=\"70\" height=\"40\" rx=\"7\" fill=\"#ee9bab\"/><path d=\"M56 30h21q8 0 8 8v24q0 8-8 8H56Z\" fill=\"#78a7d3\"/><path d=\"M21 36h28\" stroke=\"#ffd1d6\" stroke-width=\"3\"/></g>","<path d=\"M22 33 68 22 82 39 77 75 34 85 18 68Z\" fill=\"#58a8ab\"/><path d=\"M22 33 68 22 82 39 36 50Z\" fill=\"#8dcbca\"/><path d=\"m36 50 46-11-5 36-43 10Z\" fill=\"#398e98\"/><ellipse cx=\"51\" cy=\"36\" rx=\"12\" ry=\"6\" fill=\"#344550\"/><path d=\"m44 58 25-6\" stroke=\"#c2d4da\" stroke-width=\"8\"/><circle cx=\"57\" cy=\"55\" r=\"2.5\" fill=\"#536570\"/>","<path d=\"M24 10h43l14 15v65H24Z\" fill=\"#fffdf5\" stroke=\"#8d9aa3\" stroke-width=\"2\"/><path d=\"M67 10v15h14\" fill=\"#dce9ef\" stroke=\"#8d9aa3\" stroke-width=\"2\"/><path d=\"M34 40h37M34 50h37M34 60h37M34 70h37\" stroke=\"#b7c9d8\" stroke-width=\"2\"/>","<path d=\"M28 14h44v38H28Z\" fill=\"#c79560\"/><path d=\"M32 53V83m36-30v30M24 64l-3 26m55-26 3 26\" stroke=\"#725442\" stroke-width=\"5\" fill=\"none\"/><path d=\"m24 52 47 0 9 12H20Z\" fill=\"#dfb17b\"/><path d=\"M20 64h60v5H20Z\" fill=\"#b77d46\"/>","<path d=\"M18 38 16 88M83 38l3 50M33 34v42m35-42v42\" fill=\"none\" stroke=\"#665b4e\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M19 34h63v29H19Z\" fill=\"#b9844e\"/><path d=\"M24 42h53v15H24Z\" fill=\"#6f4c32\"/><path d=\"m9 20 71-3 13 18-82 4Z\" fill=\"#e2b47a\"/><path d=\"m11 39 82-4v7l-82 4Z\" fill=\"#a8703d\"/><path d=\"m17 26 60-2\" stroke=\"#f3d3a2\" stroke-width=\"2\"/>"]);
 const gsOriginalMissing=renderMissing;
@@ -282,6 +282,59 @@ async function gsDigitalControl(action){if(gsDigitalBusy)return;gsDigitalBusy=tr
 miniStart=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('start');return gsLocalStart()};
 miniPause=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('pause');return gsLocalPause()};
 miniEnd=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('finish');return gsLocalEnd()};
+// Blank-paper mode: keep the original questions, scoring and time limits.
+miniDefs[0].rules+=' Nummeriert eure Antworten von 1 bis 7 auf einem leeren Blatt.';
+miniDefs[2].rules='Mission 1: sechs Vogelnamen mit Bildnummer notieren. Mission 2: auf einem leeren Blatt Pfeile zwischen den Namen zeichnen. Rot oder G = Geld, Grün oder D = Dienstleistung. Keine Beträge, keine Waren oder Geschenke einzeichnen.';
+miniDefs[6].rules='Ein Kind stellt den geheimen Satz dar. Je ein Kind pro Gruppe notiert das geratene Gefühl auf einem leeren Blatt. Nur die darstellende Person sieht die Geheimkarte. Rollen wechseln.';
+miniDefs[9].rules='Hört zuerst zu. Danach erscheinen die zehn Fragen auf dem Beamer. Antwortet mit Nummern und Stichworten auf einem leeren Blatt. Kein Arbeitsblatt nötig.';
+function gsPaperReportQuestions(b,answers=false){
+ const grid=miniEl('div','','gs-paper-questions');
+ grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;text-align:left';
+ const options={0:'Elster / Dohle / Kolkrabe',3:'5 / 7 / 9',4:'Fisch / Frosch / Krokodil'};
+ reportQA.forEach(([q,a],i)=>{
+  const item=miniEl('div','','gs-paper-question');
+  item.append(miniEl('strong',(i+1)+'. '+q));
+  if(Object.hasOwn(options,i))item.append(miniEl('div',options[i]));
+  if(i===9)item.append(miniEl('div','Schreibt die vier Orte in der richtigen Reihenfolge.'));
+  if(answers)item.append(miniEl('div','Lösung: '+a));
+  grid.append(item);
+ });
+ b.append(miniEl('p','Schreibt nur die Nummer und eure Antwort. Wählt bei Auswahlfragen eine Antwort.'),grid);
+}
+renderReport=function(b){
+ b.append(miniEl('h3','Hörverständnis · zuerst zuhören'),
+  button(mini.secret?'Hörtext verbergen':'Hörtext nur für Lehrperson anzeigen',()=>{mini.secret=!mini.secret;renderMiniBody()}));
+ if(mini.secret)b.append(miniEl('p',reportText,'mini-prompt'));
+ b.append(miniEl('p','Lies den Text vor. Der Beamer zeigt den Hörtext nicht. Danach Fragen für alle Gruppen einblenden.'),
+  button(mini.reportQuestions?'Fragen verbergen':'Fragen auf Beamer anzeigen',()=>{mini.reportQuestions=!mini.reportQuestions;mini.secret=false;if(!mini.reportQuestions)mini.reportAnswers=false;renderMiniBody()},false,'gold'));
+ if(mini.reportQuestions){
+  gsPaperReportQuestions(b,mini.reportAnswers===true);
+  b.append(button(mini.reportAnswers?'Lösungen verbergen':'Lösungen nach Abgabe anzeigen',()=>{mini.reportAnswers=!mini.reportAnswers;renderMiniBody()}));
+ }
+ miniScoreInputs(b,'Richtige Antworten',10);
+};
+const gsPaperMarket=renderMarket;
+renderMarket=function(b){
+ gsPaperMarket(b);
+ const intro=b.querySelector('p');
+ if(intro)intro.textContent='Schreibt die sechs Vogelnamen mit den Bildnummern 1–6 auf ein leeres Blatt.';
+ const instruction=[...b.querySelectorAll('p')].find(p=>p.textContent.startsWith('Arbeitsblatt drucken:'));
+ if(instruction)instruction.textContent='Auf demselben leeren Blatt: Schreibt Bertha, Simba, Timon & Pumbaa, Zazu und Rafiki auf. Zeichnet die Pfeile selbst. Rot oder G = Geldfluss; Grün oder D = Dienstleistung. Die Pfeilspitze zeigt, wer etwas erhält. Keine Geldbeträge, Waren oder Geschenke einzeichnen. 4 Punkte.';
+};
+const gsPaperFeelings=renderFeelings;
+renderFeelings=function(b){
+ gsPaperFeelings(b);
+ const intro=b.querySelector('p');
+ if(intro)intro.textContent='Je ein Kind pro Gruppe notiert das Gefühl auf einem leeren Blatt. Die darstellende Person rät nicht. Geheimkarte nur ihr auf dem Lehrpersonen-Laptop zeigen.';
+};
+const gsPaperPrep=renderMiniPrep;
+renderMiniPrep=function(){
+ gsPaperPrep();
+ const b=$('miniPrepBody'),intro=b.querySelector('p');
+ if(intro)intro.textContent='Pro Gruppe: leere Blätter, Bleistifte und 20 gleiche Spielkarten. Rote und grüne Stifte sind optional: G = Geld, D = Dienstleistung. Geheimkarten auf dem Lehrpersonen-Laptop; Fragen auf dem Beamer. Kopfhörer und lokale Lieder für Runde 12. Kein Druck nötig.';
+ for(const btn of b.querySelectorAll('button'))if(btn.textContent.startsWith('Drucken:')||btn.textContent==='Lösungsblatt drucken')btn.textContent='Optional: '+btn.textContent;
+};
+// End blank-paper mode.
 const gsLocalBody=renderMiniBody;renderMiniBody=function(){if(host&&mini?.def.kind==='digital'){ $('miniBody').replaceChildren(miniEl('p','Warte auf zentrale Aufgabenverwaltung …'));return}return gsLocalBody()};
 async function tick(){
  if(stopped||working||gsDigitalBusy)return;working=true;
