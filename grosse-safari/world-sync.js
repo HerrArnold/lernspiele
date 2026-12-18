@@ -23,7 +23,7 @@ let lastRollUndo=null,rollConfirming=false,hostLockRelease=null;
 function publicSnapshot(s){
  const out={};
  for(const k of ['round','turn','activeTeam','phase','starNode','serial','last','gateOpen','bridgeOpen','remaining','banner','miniPaid'])if(s[k]!==undefined)out[k]=s[k];
- out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:[]}));
+ out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:(t.items||[]).map(x=>({k:typeof x==='number'?x:x.k,ready:0}))}));
  for(const k of ['camera','motion'])if(s[k])out[k]={x:s[k].x,y:s[k].y,...(k==='camera'?{scale:s[k].scale}:{})};
  if(s.scene)out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};
  return out;
@@ -44,6 +44,35 @@ function publicScene(){
  if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
  return null;
 }
+
+// Same-browser projector: explicit public windows only; never transmit the teacher's mini body.
+const gsProjectIds=['eventScene','duelScene','shopScene','decision'];
+let gsProjectLast=0,gsProjectSignature='',gsProjectReceived='';
+function gsProjectFrame(){
+ const windows=[];
+ for(const key of gsProjectIds){const el=$(key);if(!el||el.hidden)continue;
+ const clone=el.cloneNode(true);
+ clone.querySelectorAll('input,textarea,select,script,iframe,object,embed,form').forEach(e=>e.remove());
+ clone.querySelectorAll('button').forEach(e=>{e.tabIndex=-1;e.setAttribute('aria-disabled','true')});
+ windows.push({key,html:clone.innerHTML,cls:el.className,tone:el.dataset.tone||''});
+ }
+ const m=game.phase==='minigame'&&mini&&!mini.paid?{title:minigames[game.round-1],rules:mini.def.rules,clock:$('miniClock')?.textContent||''}:null;
+ return {windows,mini:m};
+}
+function gsProjectApply(frame){
+ if(host||!frame||!Array.isArray(frame.windows))return;
+ gsProjectLast=Date.now();const sig=JSON.stringify(frame);if(sig===gsProjectReceived)return;gsProjectReceived=sig;
+ for(const key of gsProjectIds){const el=$(key);if(!el)continue;const w=frame.windows.find(x=>x.key===key);el.hidden=!w;if(!w)continue;
+ const doc=new DOMParser().parseFromString(w.html,'text/html');
+ doc.querySelectorAll('script,iframe,object,embed,form,input,textarea,select,link,meta,style,audio,video').forEach(e=>e.remove());
+ for(const e of doc.body.querySelectorAll('*'))for(const at of [...e.attributes]){if(/^on/i.test(at.name)||['srcdoc','href','action','formaction'].includes(at.name)||at.name==='src'&&!/^(data:image\/|https:\/\/|\.\.?\/|[\w-]+\/)/i.test(at.value))e.removeAttribute(at.name)}
+ el.replaceChildren(...doc.body.childNodes);el.className=w.cls;el.dataset.tone=w.tone;el.inert=true;
+ }
+ const m=$('miniScene');if(m){m.hidden=!frame.mini;if(frame.mini){const b=$('miniBody');b.replaceChildren(miniEl('h2',frame.mini.title),miniEl('p',frame.mini.rules||''),miniEl('p','Achtet auf die Spielleitung.'));$('miniClock').textContent=frame.mini.clock;m.inert=true;}}
+ publicPanel.hidden=true;
+}
+function gsProjectSend(){if(!host||stopped||!config||!channel)return;const frame=gsProjectFrame(),sig=JSON.stringify(frame);if(sig!==gsProjectSignature){gsProjectSignature=sig;channel.postMessage({id,project:frame})}}
+
 function capture(){
  const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
  snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
@@ -78,7 +107,7 @@ function restore(s,counts,initial=false){
  if(state.bridgeOpen!==!!s.bridgeOpen||initial){state.bridgeOpen=!!s.bridgeOpen;updateBridgeVisual(state.bridgeOpen?1:0);if(bridgeMarker)bridgeMarker.hidden=state.bridgeOpen;}
  arrangeTeams();drawTeams();updateStatuses();if(s.camera&&!host){state.followFigure=false;state.camera={x:s.camera.x,y:s.camera.y,scale:Math.max(fitScale(),s.camera.scale)};applyCamera()}
  if(host&&initial){if(game.phase==='minigame'){miniInit();if(s.miniPaid){mini.paid=true;$('miniScene').hidden=true;$('roundPanel').hidden=false;renderAfterGame();}else renderRoundPanel();}else if(game.phase==='ended'){block('Die Partie ist abgeschlossen. Die Ergebnisse sind im Baobab-Archiv gespeichert.',false);return;}else overview();}
- if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene;if(s.scene){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
+ if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene||Date.now()-gsProjectLast<3000;if(s.scene&&Date.now()-gsProjectLast>=3000){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
  if(!host&&s.banner&&badge.dataset.banner!==s.banner){badge.dataset.banner=s.banner;showTurn(s.banner);}
  if(!host&&s.phase==='ended'){showTurn('Die Safari ist geschafft!',s.teams.slice().sort((a,b)=>b.stars-a.stars||b.coins-a.coins).map(t=>t.animal+' ★ '+t.stars).join(' · '));}
 }
@@ -241,12 +270,12 @@ async function start(){
   if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
    restore(publicSnapshot(s),null,true);
-   const css=document.createElement('style');css.textContent='.turnDock,#decision,#roundPanel,#miniScene,#miniPrep,#shopScene,#duelScene,#eventScene,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
+   const css=document.createElement('style');css.textContent='.turnDock,#roundPanel,#miniPrep,#miniStart,#miniPause,#miniChilds,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
    document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
-   if(channel)channel.onmessage=e=>{if(e.data?.id===id&&e.data.s&&!stopped)restore(publicSnapshot(e.data.s),null);};
+   if(channel)channel.onmessage=e=>{if(e.data?.id!==id||stopped)return;if(e.data.project)gsProjectApply(e.data.project);if(e.data.s)restore(publicSnapshot(e.data.s),null);};
    overview();
   }
-  displayControls();if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:publicSnapshot(capture())});},120);
+  displayControls();if(host){await tick();if(stopped)return;}blocker.style.display='none';setInterval(tick,host?1200:2000);if(host&&channel){setInterval(gsProjectSend,180);setInterval(()=>{gsProjectSignature='';gsProjectSend()},2000);}if(host&&channel)setInterval(()=>{if(!stopped&&state.moving)channel.postMessage({id,s:publicSnapshot(capture())});},120);
  }catch(e){fail(e)}
 }
 start();
