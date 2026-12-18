@@ -60,7 +60,7 @@ function mount(root,role,options={}){
    }else if(teacher){
     const grid=el('div',undefined,'gs-team-grid');card.append(grid);
     (g.state?.teams||[]).forEach(t=>{const x=el('div',undefined,'gs-team');x.append(el('strong',t.animal),el('p','Sterne: '+t.stars+' · Münzen: '+t.coins),el('p',(data.roster||[]).filter(u=>g.members[u.id]===t.id).map(u=>u.username).join(', ')));grid.append(x)});
-    card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Entwicklungsstand: Minispiele werden noch lokal durch den Flamingo gesteuert.'));
+    card.append(el('p','Die Partie ist zentral gespeichert. Öffne zuerst die Beameransicht in einem neuen Tab. Verschiebe diesen auf den Beamer und starte die Spielleitung hier. Die digitalen Minispiele starten zentral und erscheinen auf den Gruppen-Laptops.'));
     const testBackend=String(window.LERNSAFARI_BACKEND_URL||'').replace(/\/+$/,'')==='https://lernsafari-api-test-v34.ergohd02.workers.dev';
     const url=mode=>'grosse-safari/world.html?v=20261218-digital2&mode='+mode+'&id='+encodeURIComponent(g.id)+(testBackend?'&env=test':'');
     button('Spielleitung in diesem Tab öffnen',()=>location.assign(url('host')),card);
@@ -74,7 +74,7 @@ function mount(root,role,options={}){
     card.classList.add('gs-player');card.replaceChildren();
     const round=el('div','RUNDE '+(synced?.round||g.round||1)+(synced?.last?' · LETZTE RUNDE':''),'gs-round');card.append(round);
     const hero=el('div',undefined,'gs-hero');const portrait=el('img');portrait.alt=g.animals[g.own];portrait.dataset.gsAnimal=g.animals[g.own];hero.append(portrait,el('span','GRUPPE '+(g.own+1)),el('h3',g.animals[g.own]));card.append(hero);
-    const stats=el('div',undefined,'gs-stats');for(const [icon,value,label] of [['★',t?.stars??0,'Sterne'],['🪙',t?.coins??10,'Münzen'],['📍',t?.node||'Start','Position']]){const tile=el('div');tile.append(el('span',icon,'gs-stat-icon'),el('strong',String(value)),el('small',label));stats.append(tile)}card.append(stats);
+    const stats=el('div',undefined,'gs-stats');for(const [icon,value,label] of [['★',t?.stars??0,'Sterne'],['🪙',t?.coins??10,'Münzen'],['🏆',synced?.rank??g.rank??'–','Rang']]){const tile=el('div');tile.append(el('span',icon,'gs-stat-icon'),el('strong',String(value)),el('small',label));stats.append(tile)}card.append(stats);
     const bag=t?.items||[];card.append(el('h3','Eure Item-Tasche · '+bag.length+'/3'));const slots=el('div',undefined,'gs-slots');
     for(let i=0;i<3;i++){const slot=el('div',undefined,'gs-slot');if(bag[i]!==undefined){const k=typeof bag[i]==='number'?bag[i]:bag[i].k;const img=el('img');img.dataset.gsItem=String(k);img.alt='';const info=el('details');info.open=!!openItems[i];const summary=el('summary','Item');summary.dataset.gsItemName=String(k);const desc=el('p');desc.dataset.gsItemDesc=String(k);info.append(summary,desc);slot.append(img,info)}else slot.append(el('strong','＋'),el('small','Freier Platz'));slots.append(slot)}card.append(slots);
     if(data.digital){const d=data.digital,box=el('section',undefined,'gs-card');card.append(box);box.append(el('h3','Minispiel · Runde '+d.round),el('p','Punkte: '+d.score));const clock=el('h2');box.append(clock);const update=()=>{clock.textContent=d.phase==='running'?Math.max(0,Math.ceil((d.deadline-Date.now())/1000))+' s':d.phase==='finished'?'Zeit vorbei':'Warte auf Flamingo';};update();const timer=setInterval(()=>{if(!clock.isConnected)clearInterval(timer);else update()},250);
