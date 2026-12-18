@@ -43,12 +43,14 @@ async function gsDigitalRoute(req,env,origin){
  if(!b||typeof b!=='object'||b.id!==g.id||b.round!==s.round)return reply({error:'Runde nicht mehr aktiv.'},409);
  if(b.action==='payout'){
   if(!admin)return reply({error:'Nur Flamingo.'},403);
-  if(s.miniPaid&&s.miniResult)return reply({paid:true,revision:g.revision,state:s,result:s.miniResult});
+  const settled=s.digitalPayouts?.[String(s.round)]||s.miniResult;
+  if(s.miniPaid&&settled)return reply({paid:true,revision:g.revision,state:s,result:settled});
+  if(s.digitalPayouts?.[String(s.round)])return reply({error:'Dieses Minispiel wurde bereits abgerechnet.'},409);
   if(s.miniPaid||!row)return reply({error:'Minispiel nicht verfügbar.'},409);
   const d=JSON.parse(row.state_json);
   if(d.phase!=='finished'&&!(d.phase==='running'&&remaining(d,Date.now())===0))return reply({error:'Minispiel läuft noch.'},409);
   const result=gsDigitalResults(d);
-  const next={...s,miniPaid:true,miniResult:result,teams:s.teams.map((t,i)=>({...t,coins:t.coins+result.gains[i]}))};
+  const next={...s,miniPaid:true,miniResult:result,digitalPayouts:{...(s.digitalPayouts||{}),[String(s.round)]:result},teams:s.teams.map((t,i)=>({...t,coins:t.coins+result.gains[i]}))};
   delete next.checkpoint;delete next.decision;next.checkpoint={...next};
   const r=await db.prepare("UPDATE safari_party_games SET state_json=?,revision=revision+1 WHERE id=? AND revision=? AND status='running' AND EXISTS(SELECT 1 FROM safari_digital_rounds WHERE game_id=? AND round=? AND rev=?)").bind(JSON.stringify(next),g.id,g.revision,g.id,s.round,row.rev).run();
   if(!r.meta.changes)return reply({error:'Spielstand geändert. Bitte erneut bestätigen.'},409);
