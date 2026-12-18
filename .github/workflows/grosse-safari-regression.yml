@@ -9,5 +9,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/grosse-safari/validation.test.mjs
+      - run: node --test grosse-safari/digital-round.test.mjs grosse-safari/digital-integration.test.mjs tests/grosse-safari/payout.test.mjs
       - run: node --test tests/grosse-safari/http.test.mjs
       - run: node --test tests/grosse-safari/beamer.test.mjs

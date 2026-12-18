@@ -12,20 +12,19 @@ const params=new URLSearchParams(location.search),mode=params.get('mode'),id=par
 const test=params.get('env')==='test',scoped=test&&!host;
 const apiURL='https://lernsafari-api'+(test?'-test-v34':'')+'.ergohd02.workers.dev'+(scoped?'/safari-party-beamer':'/safari-party-sync');
 const token=sessionStorage.getItem(scoped?'gs-beamer:'+id:'lernsafari-admin-token-v2');
-const badge=document.createElement('div');badge.style.cssText='position:fixed;top:4px;right:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
+const badge=document.createElement('div');badge.style.cssText='position:fixed;bottom:4px;left:5px;z-index:300;background:#342916;color:#fff5d7;padding:7px 12px;border-radius:8px;font:600 12px system-ui;max-width:45vw';badge.textContent='Verbindung …';document.body.append(badge);
 const blocker=document.createElement('div');blocker.style.cssText='position:fixed;inset:0;z-index:9999;background:#16291de8;color:white;display:grid;place-items:center;text-align:center;font:18px system-ui;padding:35px';const notice=document.createElement('div');blocker.append(notice);document.body.append(blocker);
 function block(message,reload=true){blocker.style.display='grid';notice.replaceChildren();const p=document.createElement('p');p.textContent=message;notice.append(p);if(reload){const b=document.createElement('button');b.textContent='Spielstand neu laden';b.onclick=()=>location.reload();notice.append(b)}}
 block('Spielstand wird geladen …',false);
 const remote=document.createElement('div');remote.style.cssText='position:fixed;left:10px;bottom:10px;z-index:250;max-width:min(420px,85vw);background:#fff1ca;color:#432b11;border:2px solid #be9550;border-radius:12px;padding:10px;font:14px system-ui;box-shadow:0 5px 18px #0004';remote.hidden=true;document.body.append(remote);
 const copy=x=>JSON.parse(JSON.stringify(x));
-let lastRollUndo=null,rollConfirming=false,hostLockRelease=null;
 // Explicit projection: no decisions, requests, checkpoints, account IDs or item inventories.
 function publicSnapshot(s){
  const out={};
  for(const k of ['round','turn','activeTeam','phase','starNode','serial','last','gateOpen','bridgeOpen','remaining','banner','miniPaid'])if(s[k]!==undefined)out[k]=s[k];
  out.teams=s.teams.map(t=>({id:t.id,animal:t.animal,node:t.node,coins:t.coins,stars:t.stars,items:(t.items||[]).map(x=>({k:typeof x==='number'?x:x.k,ready:0}))}));
  for(const k of ['camera','motion'])if(s[k])out[k]={x:s[k].x,y:s[k].y,...(k==='camera'?{scale:s[k].scale}:{})};
- if(s.scene)out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};
+ if(s.scene){out.scene={kind:s.scene.kind,title:s.scene.title,description:s.scene.description};if(s.scene.kind==='duel'&&Array.isArray(s.scene.participants))out.scene.participants=s.scene.participants.filter(n=>typeof n==='string'&&s.teams.some(t=>t.animal===n)).slice(0,2);}
  return out;
 }
 let revision=-1,decision=null,applyRequest=null,requestShown='',lastSent='',lastSave='',stopped=false,working=false,config=null,checkpoint=null;
@@ -39,10 +38,50 @@ function fail(e){if(!host){badge.textContent='Beamer · Verbindung unterbrochen 
 const publicPanel=document.createElement('section');publicPanel.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:250;width:min(620px,85vw);background:#fff4d5ee;color:#4a321b;border:3px solid #b88c48;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px #0005;font:600 20px system-ui;pointer-events:none';publicPanel.hidden=true;document.body.append(publicPanel);
 function publicScene(){
  if(!$('eventScene').hidden)return {kind:'event',title:$('eventTitle').textContent,description:$('eventDescription').textContent};
- if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent};
+ if(!$('duelScene').hidden)return {kind:'duel',title:$('duelTitle').textContent,description:$('duelRules').textContent,participants:[$('duelA').textContent,$('duelB').textContent]};
  if(!$('shopScene').hidden)return {kind:'shop',title:$('shopTitle').textContent,description:'Die Gruppe entscheidet, ob sie einen Gegenstand kauft.'};
  if(game.phase==='minigame'&&!mini?.paid)return {kind:'mini',title:minigames[game.round-1],description:miniDefs[game.round-1].rules};
  return null;
+}
+// Public scenes are reconstructed from local, trusted artwork, never remote HTML.
+const displayStyle=document.createElement('style');displayStyle.textContent=`
+.turnbanner.flash{background:#302819f5;color:#fff7dd;border:2px solid #e9c574;border-radius:16px;padding:12px 24px;box-shadow:0 4px 16px #0008;text-shadow:none;display:grid;gap:6px;text-align:center;max-width:85vw}
+.turnbanner strong,.turnbanner small{display:block;color:#fff7dd;text-shadow:none;line-height:1.2}
+.field.starspot{outline:4px solid #fff3a0;box-shadow:0 0 12px 6px #ffdd42,0 0 28px 12px #ffc40080!important;z-index:8}
+.field.starspot::after{font-size:42px!important;right:-20px!important;top:-35px!important;color:#ffdf45!important;text-shadow:0 2px 2px #533000,0 0 9px #fff!important;filter:drop-shadow(0 0 6px #ffcf24)}
+body.gs-beamer .gamebar .gamebuttons{visibility:hidden}body.gs-beamer .roundhud{gap:9px}body.gs-beamer #starInfo{opacity:1}
+#gs-public-scene{position:fixed;inset:0;z-index:280;background:#172819a8;display:grid;place-items:center;padding:24px;pointer-events:none}
+#gs-public-scene[hidden]{display:none!important}
+#gs-public-scene .gs-screen-card{width:min(1050px,94vw);max-height:91vh;overflow:hidden;box-sizing:border-box;background:linear-gradient(135deg,#235537,#102f23);color:#fff5cc;border:3px solid #e7c84e;border-radius:28px;padding:clamp(16px,3vw,36px);text-align:center;box-shadow:0 12px 50px #0008}
+#gs-public-scene .gs-screen-card[data-tone="purple"]{background:linear-gradient(135deg,#563c73,#2e244b)}
+#gs-public-scene .gs-screen-card[data-tone="bad"]{background:linear-gradient(135deg,#743b37,#3f2226)}
+#gs-public-scene .gs-screen-card[data-tone="shop"]{background:linear-gradient(135deg,#765020,#392a1c);background-size:cover;background-position:center}
+#gs-public-scene .gs-screen-merchants{display:flex;justify-content:center;gap:24px}#gs-public-scene .gs-screen-merchants img{height:min(20vh,160px);max-width:40%;margin:0}#gs-public-scene .gs-screen-merchants>div{flex:1;min-width:0}#gs-public-scene .gs-screen-merchants>div img{max-width:100%;margin:0 auto}
+#gs-public-scene .gs-screen-good[data-unavailable="true"]{opacity:.65}#gs-public-scene .gs-screen-good .gs-screen-art{margin:0 auto}
+#gs-public-scene h2{font-size:clamp(26px,4vw,56px);margin:12px 0;color:inherit}#gs-public-scene p{font-size:clamp(17px,2.1vw,29px);margin:8px 0;line-height:1.25}#gs-public-scene .gs-screen-art{display:block;height:min(30vh,280px);max-width:85%;object-fit:contain;margin:12px auto}
+#gs-public-scene .gs-screen-goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}#gs-public-scene .gs-screen-good{background:#fff6dc;color:#4e341b;border-radius:14px;padding:10px;display:grid;gap:7px;align-content:start}
+#gs-public-scene .gs-screen-good img{height:min(13vh,100px);width:100%;object-fit:contain}#gs-public-scene .gs-screen-good strong{font-size:clamp(14px,1.65vw,23px)}#gs-public-scene .gs-screen-good small{font-size:clamp(11px,1.15vw,16px);line-height:1.2}
+`;document.head.append(displayStyle);
+const screen=document.createElement('div');screen.id='gs-public-scene';screen.hidden=true;document.body.append(screen);
+let screenKey='';
+function renderPublicScene(scene){
+ const key=JSON.stringify([scene,activeTeam,state.gateOpen,state.bridgeOpen,actor().coins]);if(key===screenKey)return;screenKey=key;screen.replaceChildren();screen.hidden=!scene;if(!scene)return;
+ const card=document.createElement('section');card.className='gs-screen-card';screen.append(card);
+ const add=(tag,value,parent=card)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e};
+ const art=(src,parent=card)=>{if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.className='gs-screen-art';parent.append(img)};
+ const ev=Object.entries(eventCatalogue).flatMap(([field,list])=>list.map(e=>({field,e}))).find(x=>x.e.name===scene.title);
+ card.dataset.tone=scene.kind==='shop'?'shop':ev?.e.tone||ev?.field||'green';
+ add('strong',scene.kind==='shop'?'SHOP':scene.kind==='event'?(ev?.field==='green'?'GLÜCKSFELD':'SAFARI-EREIGNIS'):scene.kind==='duel'?'SAFARI-DUELL':'GROSSE SAFARI');
+ if(scene.kind!=='duel')add('p',name(actor()));
+ if(ev)art(eventArt(ev.e));else if(scene.kind==='duel'){const pair=document.createElement('div');pair.className='gs-screen-merchants';card.append(pair);for(const n of scene.participants||[name(actor())]){const animal=animalCatalog.find(a=>a.name===n);if(!animal)continue;const tile=document.createElement('div');pair.append(tile);art(animal.src,tile);add('strong',n,tile);}}
+ if(scene.kind==='shop'){const magic=scene.title.includes('Rafiki');const bg=asset(magic?'Grosse_Safari_Zauberladen.png':'Grosse_Safari_Krimskrams_Basar.png');if(bg)card.style.backgroundImage='linear-gradient(#342815b3,#342815e6),url("'+bg+'")';const merchants=document.createElement('div');merchants.className='gs-screen-merchants';card.append(merchants);art(merchantArt[magic?'Rafiki':'Timon'],merchants);if(!magic)art(merchantArt.Pumbaa,merchants);}
+ add('h2',scene.title);add('p',scene.description);
+ if(scene.kind==='shop'){
+ add('p','Gruppenkasse: '+actor().coins+' Münzen · Ein Kauf pro Zug');
+ const stock=(scene.title.includes('Rafiki')?[0,1,2,3]:[4,5,6,7]).filter(k=>k!==3||!state.gateOpen||!state.bridgeOpen);
+ const goods=document.createElement('div');goods.className='gs-screen-goods';card.append(goods);
+ for(const k of stock){const tile=document.createElement('div');tile.className='gs-screen-good';goods.append(tile);tile.dataset.unavailable=String(actor().coins<items[k][1]);art(itemArt[k],tile);add('strong',items[k][0],tile);add('strong','🪙 '+items[k][1],tile);add('small',itemDescriptions[k],tile);if(actor().coins<items[k][1])add('small','Zu wenig Münzen',tile);}
+ }
 }
 
 // Same-browser projector: explicit public windows only; never transmit the teacher's mini body.
@@ -83,7 +122,7 @@ function gsProjectApply(frame){
 function gsProjectSend(){if(!host||stopped||!config||!channel)return;const frame=gsProjectFrame(),sig=JSON.stringify(frame);if(sig!==gsProjectSignature){gsProjectSignature=sig;channel.postMessage({id,project:frame})}}
 
 function capture(){
- const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:!!mini?.paid,banner:$('turnBanner').textContent.slice(0,180),camera:{...state.camera},decision};
+ const snap={round:game.round,turn:game.turn,activeTeam,phase:game.phase,starNode:game.star,serial,teams:teams.map(t=>({id:t.id,animal:name(t),node:t.node,coins:t.coins,stars:t.stars,items:t.bag.map(x=>({k:x.k,ready:x.ready})),openings:t.openings||0,laps:t.laps||0,steps:t.steps||0,red:t.red||0,shieldRound:t.shieldRound||0})),hit:[...game.hit],last:game.last,gateOpen:state.gateOpen,bridgeOpen:state.bridgeOpen,bought:game.bought,shop:game.shop,used:game.used,double:game.double,remaining:game.remaining,discount:game.discount,mod:game.mod,duels:game.duels||0,duelRound:game.duelRound||0,miniPaid:mini?.round===game.round&&mini.paid===true,banner:[...$('turnBanner').children].map(e=>e.textContent.trim()).filter(Boolean).join(' · ').slice(0,180),camera:{...state.camera},decision};
  snap.scene=publicScene();if(state.moving)snap.motion={x:actor().x,y:actor().y};return snap;
 }
 // Separate classroom test preset, selected by persisted lobby title.
@@ -102,21 +141,21 @@ function enableMathMode(){
  }
  for(let i=0;i<4;i++){minigames[i]=mathTitles[i];miniDefs[i]={type:'Team',time:i===3?120:90,kind:'digital',rules:'Rechnet am Gruppen-Laptop. Eine richtige Antwort ergibt einen Punkt. Nach einem Fehler zwei Sekunden Pause.'};makers[i+1]=()=>question(i+1);}
  const originalBegin=beginTurn;beginTurn=function(){if(game.round===4)game.last=true;return originalBegin()};
- const originalBody=renderMiniBody;renderMiniBody=function(){if(!mathMode)return originalBody();const b=$('miniBody');b.replaceChildren(miniEl('p','Öffnet das Mathe-Minispiel auf den Gruppen-Laptops. Tragt die dort erreichten Punkte hier ein, bevor ihr das Ergebnis bestätigt.'));miniScoreInputs(b,'Richtige Antworten',120);};
+ const originalBody=renderMiniBody;renderMiniBody=function(){if(!mathMode||mini?.def.kind==='digital')return originalBody();const b=$('miniBody');b.replaceChildren(miniEl('p','Öffnet das Mathe-Minispiel auf den Gruppen-Laptops. Tragt die dort erreichten Punkte hier ein, bevor ihr das Ergebnis bestätigt.'));miniScoreInputs(b,'Richtige Antworten',120);};
 }
 // Accept tied places; normalize gaps before distributing the existing prize pool.
-renderMiniResults=function(){let p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));let ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');let selects=teams.map((t,i)=>{let l=miniEl('label',name(t)+' · '+(mini.def.kind==='teacher'?mini.teams[i].alive+' übrig':mini.teams[i].score+' P'));let s=document.createElement('select');for(let j=1;j<=teams.length;j++)s.add(new Option(j,j));s.value=ranks[i];l.append(s);grid.append(l);return s});p.append(grid,miniEl('p','Gleiche Platznummern sind erlaubt. Die endgültigen Ränge werden automatisch angepasst. Münzen: '+pay.join(' / ')));let err=miniEl('p','','rankerror');p.append(err,button('Zurück zu den Ergebnissen',()=>{p.hidden=true;renderRoundPanel()}),button('Ergebnis bestätigen',()=>{if(mini.paid)return;let chosen=selects.map(s=>+s.value),r=chosen.map(v=>1+chosen.filter(x=>x<v).length);mini.paid=true;game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:mini.teams.map(x=>x.score),ranks:r});for(let t of teams){let rank=r[t.id],count=r.filter(x=>x===rank).length;money(t,Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count))}renderAfterGame()},false,'gold'));};
+renderMiniResults=function(){if(host&&mini?.def.kind==='digital')return gsRenderDigitalResults();let p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));let ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');let selects=teams.map((t,i)=>{let l=miniEl('label',name(t)+' · '+(mini.def.kind==='teacher'?mini.teams[i].alive+' übrig':mini.teams[i].score+' P'));let s=document.createElement('select');for(let j=1;j<=teams.length;j++)s.add(new Option(j,j));s.value=ranks[i];l.append(s);grid.append(l);return s});p.append(grid,miniEl('p','Gleiche Platznummern sind erlaubt. Die endgültigen Ränge werden automatisch angepasst. Münzen: '+pay.join(' / ')));let err=miniEl('p','','rankerror');p.append(err,button('Zurück zu den Ergebnissen',()=>{p.hidden=true;renderRoundPanel()}),button('Ergebnis bestätigen',()=>{if(mini.paid)return;let chosen=selects.map(s=>+s.value),r=chosen.map(v=>1+chosen.filter(x=>x<v).length);mini.paid=true;game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:mini.teams.map(x=>x.score),ranks:r});for(let t of teams){let rank=r[t.id],count=r.filter(x=>x===rank).length;money(t,Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count))}renderAfterGame()},false,'gold'));};
 function restore(s,counts,initial=false){
  if(initial){rebuildTeams(config.animals.map(n=>animalCatalog.find(a=>a.name===n).id));resetGame();}
  activeTeam=Number.isInteger(s.activeTeam)?s.activeTeam:0;serial=s.serial||1;
- Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode||graph.initial_star,last:!!s.last||mathMode&&s.round===4,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
+ Object.assign(game,{mode:'game',round:s.round||1,turn:s.turn||0,phase:s.phase||'ready',star:s.starNode??graph.initial_star,last:!!s.last||mathMode&&s.round===4,remaining:s.remaining||0,bought:!!s.bought,shop:!!s.shop,used:!!s.used,double:!!s.double,discount:s.discount||0,mod:s.mod||0,hit:new Set(s.hit||[]),duels:s.duels||0,duelRound:s.duelRound||0});
  for(const a of s.teams){const t=teams[a.id];Object.assign(t,{node:a.node,coins:a.coins,stars:a.stars,bag:(a.items||[]).map(x=>typeof x==='number'?{k:x,ready:serial}:x),openings:a.openings||0,laps:a.laps||0,steps:a.steps||0,red:a.red||0,shieldRound:a.shieldRound||0,childCount:counts?.[a.id]||3});}
  game.eligible=actor().bag.filter(x=>x.ready<=serial);tokenEl=actor().el;state.currentNode=actor().node;state.moving=false;
  if(state.gateOpen!==!!s.gateOpen||initial){state.gateOpen=!!s.gateOpen;updateGateVisual(state.gateOpen?1:0);}
  if(state.bridgeOpen!==!!s.bridgeOpen||initial){state.bridgeOpen=!!s.bridgeOpen;updateBridgeVisual(state.bridgeOpen?1:0);if(bridgeMarker)bridgeMarker.hidden=state.bridgeOpen;}
  arrangeTeams();drawTeams();updateStatuses();if(s.camera&&!host){state.followFigure=false;state.camera={x:s.camera.x,y:s.camera.y,scale:Math.max(fitScale(),s.camera.scale)};applyCamera()}
  if(host&&initial){if(game.phase==='minigame'){miniInit();if(s.miniPaid){mini.paid=true;$('miniScene').hidden=true;$('roundPanel').hidden=false;renderAfterGame();}else renderRoundPanel();}else if(game.phase==='ended'){block('Die Partie ist abgeschlossen. Die Ergebnisse sind im Baobab-Archiv gespeichert.',false);return;}else overview();}
- if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=!s.scene||Date.now()-gsProjectLast<3000;if(s.scene&&Date.now()-gsProjectLast>=3000){const h=document.createElement('strong'),p=document.createElement('p');h.textContent=s.scene.title;p.textContent=s.scene.description;publicPanel.replaceChildren(h,p);}}
+ if(!host){if(s.motion){const t=actor();placeAnimal(t,s.motion.x,s.motion.y);}publicPanel.hidden=true;renderPublicScene(s.scene);}
  if(!host&&s.banner&&badge.dataset.banner!==s.banner){badge.dataset.banner=s.banner;showTurn(s.banner);}
  if(!host&&s.phase==='ended'){showTurn('Die Safari ist geschafft!',s.teams.slice().sort((a,b)=>b.stars-a.stars||b.coins-a.coins).map(t=>t.animal+' ★ '+t.stars).join(' · '));}
 }
@@ -195,36 +234,6 @@ function requestPanel(req){
  remote.replaceChildren();let p=document.createElement('p');p.textContent=teams[decision.team]?name(teams[decision.team])+': '+decision.options[req.option_index]:decision.options[req.option_index];remote.append(p);
  const b=document.createElement('button');b.textContent='Anfrage bestätigen';b.onclick=()=>{b.disabled=true;applyRequest?.(req.option_index);};const skip=document.createElement('button');skip.textContent='Nicht übernehmen';skip.onclick=()=>remote.hidden=true;remote.append(b,skip);remote.hidden=false;
 }
-const originalPlayRoll=playRoll;
-playRoll=async function(n){
- if(!host||busy||game.phase!=='ready'||rollConfirming)return;
- rollConfirming=true;
- try{
-  const answer=prompt('Würfelwert kontrollieren (1–6). Du kannst ihn hier korrigieren:',String(n));
-  if(answer===null)return;
-  if(!/^[1-6]$/.test(answer.trim())){alert('Bitte eine Zahl von 1 bis 6 eingeben.');return;}
-  lastRollUndo=copy(capture());
-  delete lastRollUndo.decision;
-  await originalPlayRoll(Number(answer));
- }finally{rollConfirming=false;}
-};
-async function abortParty(){
- if(!confirm('Diese Partie wirklich abbrechen? Sie erscheint danach nicht im Archiv.'))return;
- if(working){alert('Der Spielstand wird gerade gespeichert. Bitte erneut versuchen.');return;}
- working=true;
- try{
-  const base=apiURL.replace(/\/safari-party-sync$/,'/safari-party');
-  const headers={'X-Safari-Admin':token,'Content-Type':'application/json'};
-  const r=await fetch(base,{method:'POST',headers,body:JSON.stringify({action:'cancel',id,revision}),cache:'no-store'});
-  const x=await r.json();if(!r.ok)throw Error(x.error||'Abbruch fehlgeschlagen');
-  stopped=true;location.assign('../index.html');
- }catch(e){alert(e.message)}finally{working=false}
-}
-function undoRoll(){
- if(stopped||busy||working||rollConfirming||!lastRollUndo||game.phase!=='ready'||game.round!==lastRollUndo.round){alert('Nur der letzte abgeschlossene Würfelzug derselben Runde kann rückgängig gemacht werden.');return;}
- if(!confirm('Letzten Würfelzug samt Münzen, Sternen, Items und Positionen rückgängig machen?'))return;
- const snap=lastRollUndo;lastRollUndo=null;clearDecision();restore(snap,config.counts);lastSent='';lastSave='';showTurn('Würfelzug rückgängig gemacht',name(actor())+' ist wieder dran');tick();
-}
 function displayControls(){
  const button=document.createElement('button');
  button.style.cssText='position:fixed;bottom:10px;right:10px;z-index:10001;padding:10px 15px;font:600 14px system-ui;border-radius:9px;cursor:pointer';
@@ -239,11 +248,43 @@ function displayControls(){
  document.querySelectorAll('button,input,select,textarea,a[href]').forEach(e=>{e.tabIndex=-1;if('disabled' in e)e.disabled=true;});
  }
  document.body.append(button);
- if(host){const controls=document.createElement('div');controls.style.cssText='position:fixed;bottom:55px;right:10px;z-index:10001;display:flex;gap:8px';for(const [label,fn] of [['Letzten Wurf zurücknehmen',undoRoll],['Partie abbrechen',abortParty]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:9px;border-radius:8px;font:600 13px system-ui';b.onclick=fn;controls.append(b)}document.body.append(controls);}
 }
 function stable(s){return !busy&&!state.moving&&!pending&&(!decision||decision.title==='Item einsetzen?')&&['ready','minigame','ended'].includes(s.phase);}
+
+let gsDigital=null,gsDigitalBusy=false;
+async function gsDigitalApi(payload,full=false){const headers={...(scoped?{Authorization:'Bearer '+token}:{'X-Safari-Admin':token}),Accept:'application/json'};if(payload)headers['Content-Type']='application/json';const r=await fetch(apiURL.replace(/\/safari-party-sync$/,'/safari-party-digital'),{method:payload?'POST':'GET',headers,body:payload?JSON.stringify({id,round:game.round,...payload}):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.error||'Minispielserver');return full?x:x.digital}
+
+function gsRenderDigitalResults(){
+ const p=$('roundPanel');p.hidden=false;p.replaceChildren(miniEl('h2','Minispiel '+game.round+' · Ergebnis'));
+ const ranks=miniRanks(),pay=rankDefault(teams.length),grid=miniEl('div','','rankGrid');
+ teams.forEach((t,i)=>{const rank=ranks[i],count=ranks.filter(x=>x===rank).length,coins=Math.ceil(pay.slice(rank-1,rank-1+count).reduce((a,b)=>a+b,0)/count);grid.append(miniEl('p',name(t)+' · '+mini.teams[i].score+' P · Rang '+rank+' · '+coins+' Münzen'));});
+ const status=miniEl('p','','rankerror');const confirmButton=button('Ergebnis bestätigen',async()=>{
+  if(mini.paid||confirmButton.disabled)return;confirmButton.disabled=true;status.textContent='Münzen werden serverseitig gespeichert …';
+  try{
+   while(working||gsDigitalBusy)await new Promise(r=>setTimeout(r,50));
+   gsDigitalBusy=true;
+   const x=await gsDigitalApi({action:'payout'},true);
+   if(!x.paid||x.state?.round!==game.round||!x.state.miniPaid||!Number.isInteger(x.revision))throw Error('Keine bestätigte Auszahlung erhalten.');
+   revision=x.revision;checkpoint=x.state.checkpoint;mini.paid=true;
+   x.state.teams.forEach((t,i)=>money(teams[i],t.coins-teams[i].coins));
+   game.miniHistory??=[];game.miniHistory.push({round:game.round,scores:x.result.scores,ranks:x.result.ranks});
+   renderAfterGame();
+  }catch(e){status.textContent=e.message+' – bitte erneut bestätigen oder neu laden.';confirmButton.disabled=false;}
+  finally{gsDigitalBusy=false;}
+ },false,'gold');
+ p.append(grid,miniEl('p','Die Münzen werden anhand der gespeicherten Punkte automatisch vergeben. Gleichstände werden nach den Spielregeln geteilt.'),status,confirmButton);
+}
+
+function gsDigitalApply(d){if(!d||!mini)return;gsDigital=d;mini.running=d.phase==='running'&&d.remaining>0;mini.finished=d.phase==='finished'||d.remaining<=0;mini.left=d.remaining/1000;mini.deadline=d.deadline;d.teams.forEach((t,i)=>Object.assign(mini.teams[i],{score:t.score,index:t.index,errors:t.errors}));$('miniClock').textContent=Math.ceil(d.remaining/1000)+' s';$('miniStart').disabled=mini.running||mini.finished;$('miniPause').disabled=!mini.running;const b=$('miniBody');if(!$('miniScene').hidden){b.replaceChildren(miniEl('h3','Gruppen-Laptops · zentral verbunden'));d.teams.forEach((t,i)=>b.append(miniEl('p',name(teams[i])+' · '+t.score+' P · '+(t.ready?'bereit':'wartet'))));}}
+async function gsDigitalRefresh(){if(!host||game.phase!=='minigame'||!mini||mini.paid||mini.def.kind!=='digital'||gsDigitalBusy)return;gsDigitalBusy=true;try{let d=await gsDigitalApi();if(!d)d=await gsDigitalApi({action:'init',bank:mini.bank,seconds:mini.def.time});gsDigitalApply(d);if(mini.finished&&!$('miniScene').hidden)gsLocalEnd()}finally{gsDigitalBusy=false}}
+const gsLocalStart=miniStart,gsLocalPause=miniPause,gsLocalEnd=miniEnd;
+async function gsDigitalControl(action){if(gsDigitalBusy)return;gsDigitalBusy=true;try{const d=await gsDigitalApi({action});gsDigitalApply(d);if(action==='finish')gsLocalEnd()}catch(e){alert(e.message)}finally{gsDigitalBusy=false}}
+miniStart=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('start');return gsLocalStart()};
+miniPause=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('pause');return gsLocalPause()};
+miniEnd=function(){if(host&&mini?.def.kind==='digital')return gsDigitalControl('finish');return gsLocalEnd()};
+const gsLocalBody=renderMiniBody;renderMiniBody=function(){if(host&&mini?.def.kind==='digital'){ $('miniBody').replaceChildren(miniEl('p','Warte auf zentrale Aufgabenverwaltung …'));return}return gsLocalBody()};
 async function tick(){
- if(stopped||working)return;working=true;
+ if(stopped||working||gsDigitalBusy)return;working=true;
  try{
   if(host){
    offerReadyItem();
@@ -259,7 +300,7 @@ async function tick(){
     lastSent=sig;
    }
    const x=await api();if(x.game?.id!==id||x.game.revision!==revision)throw Error('Spielstand wurde in einem anderen Fenster geändert.');
-   requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
+   await gsDigitalRefresh();requestPanel(x.game.request);badge.textContent='Flamingo · verbunden · v'+revision;
   }else{
    const x=await api();if(x.game?.id!==id)throw Error('Die Partie ist nicht mehr verfügbar.');
    if(x.game.revision!==revision){restore(publicSnapshot(x.game.state),null);revision=x.game.revision;}
@@ -270,7 +311,6 @@ async function tick(){
 }
 async function start(){
  try{
-  if(host&&navigator.locks){const acquired=await new Promise(resolve=>{navigator.locks.request('gs-host:'+id,{ifAvailable:true},lock=>{if(!lock){resolve(false);return;}resolve(true);return new Promise(release=>{hostLockRelease=release;});}).catch(()=>resolve(false));});if(!acquired){block('Diese Partie ist bereits in einer anderen Spielleiteransicht geöffnet. Schliesse diese oder öffne die Beameransicht.');return;}}
   const x=await api();if(x.game?.id!==id||(!scoped&&x.game.own!==null))throw Error('Keine berechtigte Flamingo-Sitzung.');
   config=x.game;if(String(config.title||'').startsWith('Mathe-Safari (4 Runden)')){if(config.animals.length!==4)throw Error('Der Mathe-Test benötigt genau vier Gruppen.');enableMathMode();}revision=config.revision;const s=config.state;checkpoint=s.checkpoint;
   if(host&&config.status==='finished'){block('Die Partie ist bereits abgeschlossen.',false);return;}
@@ -278,7 +318,7 @@ async function start(){
   for(const key of ['btnGameMode','btnReset','btnApplyGroups','groupCount','groupChoices','btnMove','targetSelect','btnGate','btnBridge']){const e=$(key);if(e){e.hidden=true;e.disabled=true;}}
   if(host){const incomplete=checkpoint&&(['moving','finale'].includes(s.phase)||s.decision&&s.decision.title!=='Item einsetzen?');if(incomplete&&!confirm('Der letzte Zug war noch nicht vollständig abgeschlossen. Möchtest du den letzten bestätigten Speicherpunkt laden?')){block('Spielstart abgebrochen. Der gespeicherte Stand bleibt erhalten.');return;}restore(checkpoint||s,config.counts,true);}
   else{
-   restore(publicSnapshot(s),null,true);
+   document.body.classList.add('gs-beamer');restore(publicSnapshot(s),null,true);
    const css=document.createElement('style');css.textContent='.turnDock,#roundPanel,#miniPrep,#miniStart,#miniPause,#miniFinish,#miniPrint,#miniChilds,#btnMenu,#btnRestore,#btnReset,.sidebar,.hud{display:none!important}.teamstrip{pointer-events:none!important}.viewer-wrap{pointer-events:none!important}';document.head.append(css);
    document.addEventListener('keydown',e=>{e.stopImmediatePropagation();if(e.key.toLowerCase()==='f'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()},true);
    if(channel)channel.onmessage=e=>{if(e.data?.id!==id||stopped)return;if(e.data.project)gsProjectApply(e.data.project);if(e.data.fx&&Number.isInteger(e.data.fx.k)&&e.data.fx.k>=0&&e.data.fx.k<10)gsItemFX(e.data.fx.k,teams[e.data.fx.team]);if(e.data.opening){const o=e.data.opening;if(o.which==='gate')animateGate(o.open);else if(o.which==='bridge')animateBridge(o.open);}if(e.data.s)restore(publicSnapshot(e.data.s),null);};

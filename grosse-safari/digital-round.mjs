@@ -19,5 +19,5 @@ export function submit(s,team,index,answer,now=Date.now()){
 }
 export function project(s,team,now=Date.now()){
  const t=s.teams[team];if(!t)throw Error('Unknown team');const left=remaining(s,now),phase=s.phase==='running'&&!left?'finished':s.phase,q=s.bank[t.index];
- return {round:s.round,phase,remaining:left,deadline:s.deadline,index:t.index,score:t.score,ready:t.ready,lockedUntil:t.lockedUntil,question:q&&phase==='running'?Object.fromEntries(['q','visual','opts','clockChoices','line'].filter(k=>q[k]!==undefined).map(k=>[k,q[k]])):null};
+ return {round:s.round,phase,remaining:left,deadline:s.deadline,index:t.index,score:t.score,ready:t.ready,lockedUntil:t.lockedUntil,question:q&&phase==='running'?Object.fromEntries(['q','visual','opts','clockChoices','line'].filter(k=>q[k]!==undefined).map(k=>[k,k==='line'?{a:q.line.a}:q[k]])):null};
 }

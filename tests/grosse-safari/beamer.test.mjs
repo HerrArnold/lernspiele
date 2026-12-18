@@ -7,8 +7,8 @@ const loader=readFileSync(new URL('../../grosse-safari/world.html',import.meta.u
 const lobby=readFileSync(new URL('../../grosse-safari-lobby.js',import.meta.url),'utf8');
 const projection=bridge.slice(bridge.indexOf('function publicSnapshot('),bridge.indexOf('let revision='));
 const project=vm.runInNewContext(projection+';publicSnapshot');
-const sample={round:2,phase:'ready',decision:{options:['private']},checkpoint:{private:true},request:{private:true},teams:[{id:0,animal:'Python',node:'2',coins:12,stars:1,items:[{k:1}],username:'private'}],scene:{kind:'mini',title:'Quiz',description:'Question',answer:'private'},camera:{x:1,y:2,scale:1,private:true}};
-test('public projection excludes private fields recursively',()=>{const p=JSON.parse(JSON.stringify(project(sample)));assert.deepEqual(p.teams,[{id:0,animal:'Python',node:'2',coins:12,stars:1,items:[]}]);assert.deepEqual(p.scene,{kind:'mini',title:'Quiz',description:'Question'});assert.equal(p.decision,undefined);assert.equal(p.checkpoint,undefined);assert.equal(p.request,undefined);assert.equal(p.camera.private,undefined);});
+const sample={round:2,phase:'ready',decision:{options:['private']},checkpoint:{private:true},request:{private:true},teams:[{id:0,animal:'Python',node:'2',coins:12,stars:1,items:[{k:1,ready:99,private:'secret'}],username:'private'}],scene:{kind:'mini',title:'Quiz',description:'Question',answer:'private'},camera:{x:1,y:2,scale:1,private:true}};
+test('public projection excludes private fields recursively',()=>{const p=JSON.parse(JSON.stringify(project(sample)));assert.deepEqual(p.teams,[{id:0,animal:'Python',node:'2',coins:12,stars:1,items:[{k:1,ready:0}]}]);assert.deepEqual(p.scene,{kind:'mini',title:'Quiz',description:'Question'});assert.equal(p.decision,undefined);assert.equal(p.checkpoint,undefined);assert.equal(p.request,undefined);assert.equal(p.camera.private,undefined);});
 test('public projection retains round, stars and camera',()=>{const p=project(sample);assert.equal(p.round,2);assert.equal(p.teams[0].stars,1);assert.equal(p.camera.scale,1);});
 test('test environment is propagated by lobby',()=>assert.match(lobby,/testBackend\?'&env=test'/));
 test('loader removes inherited admin session in test beamer',()=>{assert.match(loader,/sessionStorage\.removeItem\('lernsafari-admin-token-v2'\)/);assert.match(loader,/safari-party-beamer-session/);});
@@ -20,3 +20,5 @@ async function request(path,method='GET',body){const r=await fetch(base+path,{me
 test('server denies unauthenticated beamer grant',async()=>{const r=await request('/safari-party-beamer-session','POST',{id:'regression-invalid'});assert.equal(r.status,403);assert.match(r.body.error,/Flamingo/);});
 test('server denies public state without a grant',async()=>{const r=await request('/safari-party-beamer?id=regression-invalid');assert.equal(r.status,403);assert.match(r.body.error,/Beamer-Berechtigung/);});
 test('server rejects writes to beamer endpoint',async()=>{const r=await request('/safari-party-beamer','POST',{id:'regression-invalid'});assert.equal(r.status,405);assert.match(r.body.error,/schreibgeschützt/);});
+
+test('public items retain artwork ID but hide activation state and private metadata',()=>{const item=project(sample).teams[0].items[0];assert.equal(item.k,1);assert.equal(item.ready,0);assert.equal(item.private,undefined);});

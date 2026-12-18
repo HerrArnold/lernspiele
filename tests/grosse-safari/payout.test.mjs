@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../../grosse-safari/payout-guard.js',import.meta.url),'utf8');
+const {gsPayoutGuard,gsDigitalResults,gsIsDigital}=new Function(source+';return {gsPayoutGuard,gsDigitalResults,gsIsDigital};')();
+const base={round:2,phase:'minigame',miniPaid:false,teams:[10,10,10,10].map(coins=>({coins}))};
+const game={title:'Safari'};
+test('digital ranks and tie payouts use existing prize table',()=>assert.deepEqual(gsDigitalResults({teams:[2,2,1,0].map(score=>({score}))}),{scores:[2,2,1,0],ranks:[1,1,3,4],gains:[8,8,5,3]}));
+test('all tied across each supported group count',()=>{for(let n=4;n<=8;n++){const r=gsDigitalResults({teams:Array.from({length:n},()=>({score:1}))});assert(r.ranks.every(x=>x===1));assert(r.gains.every(x=>x===r.gains[0]));}});
+test('host cannot publish own first digital payout',()=>assert.throws(()=>gsPayoutGuard(base,{...base,miniPaid:true},true,game),/serverseitig/));
+test('host cannot inflate coins or skip unfinished digital minigame',()=>{assert.throws(()=>gsPayoutGuard(base,{...base,teams:base.teams.map(t=>({coins:t.coins+99}))},true,game));assert.throws(()=>gsPayoutGuard(base,{...base,round:3,phase:'ready'},true,game));});
+test('settled round blocks duplicated coins but allows finale',()=>{const paid={...base,miniPaid:true,miniResult:{scores:[2,2,1,0]}};assert.throws(()=>gsPayoutGuard(paid,{...paid,teams:base.teams.map(t=>({coins:t.coins+1}))},true,game));const next={...paid,phase:'finale',teams:base.teams.map(t=>({coins:t.coins-1}))};gsPayoutGuard(paid,next,false,game);assert.deepEqual(next.miniResult,paid.miniResult);});
+test('analog and four-round math variant are distinct',()=>{assert(!gsIsDigital(game,1));assert(gsIsDigital({title:'Mathe-Safari (4 Runden)'},1));assert(!gsIsDigital({title:'Mathe-Safari (4 Runden)'},9));});
